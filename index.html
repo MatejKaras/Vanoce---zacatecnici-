@@ -1,0 +1,3229 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Christmas Tree Battle – Souboj vánočních stromečků</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-ivory: #FAF8F3;
+      --card-white: #FFFFFF;
+      --fir-green: #1E4638;
+      --fir-green-light: #2A5E4B;
+      --fir-soft: #EEF4F1;
+      --cranberry: #8E2430;
+      --cranberry-dark: #721B25;
+      --cranberry-soft: #FAF0F1;
+      --gold: #C8A253;
+      --gold-dark: #A58034;
+      --gold-soft: #FBF6EA;
+      --text-main: #232A27;
+      --text-muted: #5C6863;
+      --border-soft: #E5DFD3;
+      --shadow-card: 0 10px 30px rgba(30, 70, 56, 0.07);
+      --shadow-modal: 0 24px 60px rgba(20, 42, 34, 0.22);
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      overflow-y: auto;
+      background-color: var(--bg-ivory);
+      color: var(--text-main);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      padding-bottom: 80px;
+      background-image:
+        radial-gradient(circle at 12% 8%, rgba(200, 162, 83, 0.09), transparent 38%),
+        radial-gradient(circle at 88% 12%, rgba(30, 70, 56, 0.06), transparent 40%);
+    }
+
+    #snow-canvas, #celebration-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    #snow-canvas { z-index: 1; transition: opacity 0.4s ease; }
+    #snow-canvas.hidden-snow { opacity: 0; }
+    #celebration-canvas { z-index: 950; display: none; }
+
+    .app-shell {
+      position: relative;
+      z-index: 2;
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 16px clamp(12px, 2.2vw, 28px) 0;
+    }
+
+    h1, h2, h3, .serif {
+      font-family: 'Playfair Display', Georgia, serif;
+      margin: 0;
+      color: var(--fir-green);
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      transition: transform 0.14s ease, background-color 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    button:active:not(:disabled) { transform: scale(0.98); }
+    button:disabled { opacity: 0.48; cursor: not-allowed; }
+
+    /* TOP BAR */
+    .topbar {
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      padding: 12px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--fir-green), var(--fir-green-light));
+      color: #FFFDF7;
+      display: grid;
+      place-items: center;
+      font-size: 22px;
+      flex-shrink: 0;
+    }
+    .brand-title {
+      font-size: clamp(1.05rem, 1.5vw, 1.35rem);
+      font-weight: 700;
+      line-height: 1.15;
+    }
+    .brand-sub {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      letter-spacing: 0.03em;
+    }
+
+    /* MINI MUSIC PLAYER */
+    .music-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-ivory);
+      border: 1px solid var(--border-soft);
+      border-radius: 999px;
+      padding: 6px 12px;
+    }
+    .btn-pill {
+      background: var(--card-white);
+      color: var(--fir-green);
+      border: 1px solid var(--border-soft);
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-pill:hover:not(:disabled) {
+      border-color: var(--gold);
+      background: var(--gold-soft);
+    }
+    .btn-pill.playing, .btn-pill.active-toggle {
+      background: var(--fir-green);
+      color: #FFFFFF;
+      border-color: var(--fir-green);
+    }
+    .btn-icon-sm {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--card-white);
+      border: 1px solid var(--border-soft);
+      display: grid;
+      place-items: center;
+      font-size: 0.9rem;
+    }
+    .btn-icon-sm:hover { border-color: var(--gold); background: var(--gold-soft); }
+    .track-name {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--fir-green);
+      min-width: 155px;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 210px;
+    }
+    .volume-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding-left: 6px;
+      border-left: 1px solid var(--border-soft);
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+    .volume-wrap input[type="range"] {
+      width: 78px;
+      accent-color: var(--gold);
+      cursor: pointer;
+    }
+
+    .topbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #D5B160, #B88F3B);
+      color: #FFFFFF;
+      font-weight: 700;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      box-shadow: 0 6px 16px rgba(200, 162, 83, 0.35);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .btn-gold:hover { filter: brightness(1.05); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--fir-green), var(--fir-green-light));
+      color: #FFFFFF;
+      font-weight: 600;
+      padding: 13px 24px;
+      border-radius: var(--radius-md);
+      font-size: clamp(1rem, 1.25vw, 1.12rem);
+      box-shadow: 0 8px 20px rgba(30, 70, 56, 0.2);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .btn-primary:hover { filter: brightness(1.06); }
+
+    .btn-cranberry {
+      background: linear-gradient(135deg, var(--cranberry), var(--cranberry-dark));
+      color: #FFFFFF;
+      font-weight: 600;
+      padding: 13px 20px;
+      border-radius: var(--radius-md);
+      font-size: clamp(0.95rem, 1.15vw, 1.05rem);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .btn-cranberry:hover { filter: brightness(1.06); }
+
+    .btn-secondary {
+      background: var(--card-white);
+      color: var(--fir-green);
+      border: 1.5px solid var(--border-soft);
+      font-weight: 600;
+      padding: 11px 18px;
+      border-radius: var(--radius-md);
+      font-size: 0.96rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .btn-secondary:hover { border-color: var(--gold); background: var(--gold-soft); }
+
+    /* VIEWS */
+    .view-section { display: none; }
+    .view-section.active { display: block; animation: fadeIn 0.28s ease; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* PHASE 1: LOBBY */
+    .lobby-card {
+      max-width: 920px;
+      margin: 18px auto 0;
+      background: var(--card-white);
+      border: 1px solid var(--border-soft);
+      border-radius: 26px;
+      box-shadow: var(--shadow-card);
+      padding: clamp(24px, 4vw, 44px);
+    }
+    .lobby-header {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+    .lobby-kicker {
+      display: inline-block;
+      background: var(--gold-soft);
+      color: var(--gold-dark);
+      border: 1px solid rgba(200, 162, 83, 0.35);
+      border-radius: 999px;
+      padding: 5px 14px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+    .lobby-header h1 {
+      font-size: clamp(1.9rem, 3.6vw, 2.8rem);
+      margin-bottom: 8px;
+    }
+    .lobby-header p {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: clamp(1rem, 1.25vw, 1.12rem);
+    }
+
+    .lobby-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 18px;
+      margin-bottom: 24px;
+    }
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .field-group label {
+      font-weight: 600;
+      color: var(--fir-green);
+      font-size: 0.96rem;
+    }
+    .text-input {
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--border-soft);
+      background: var(--bg-ivory);
+      font-family: inherit;
+      font-size: 1.08rem;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+    .text-input:focus {
+      outline: none;
+      border-color: var(--gold);
+      background: #FFFFFF;
+      box-shadow: 0 0 0 4px rgba(200, 162, 83, 0.16);
+    }
+
+    .timer-selector {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      background: var(--bg-ivory);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 16px 20px;
+      margin-bottom: 24px;
+    }
+    .timer-pills {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .timer-pill {
+      padding: 9px 18px;
+      border-radius: 999px;
+      background: #FFFFFF;
+      border: 1.5px solid var(--border-soft);
+      color: var(--fir-green);
+      font-weight: 600;
+      font-size: 0.96rem;
+    }
+    .timer-pill.selected {
+      background: var(--fir-green);
+      color: #FFFFFF;
+      border-color: var(--fir-green);
+    }
+
+    .rules-box {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-bottom: 26px;
+    }
+    .rule-item {
+      background: var(--bg-ivory);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 16px;
+    }
+    .rule-item h3 {
+      font-family: 'Inter', sans-serif;
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--fir-green);
+      margin-bottom: 6px;
+    }
+    .rule-item p {
+      margin: 0;
+      font-size: 0.92rem;
+      color: var(--text-muted);
+    }
+
+    .lobby-footer {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+    .checkbox-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1rem;
+      font-weight: 500;
+      color: var(--fir-green);
+      cursor: pointer;
+    }
+    .checkbox-label input {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--fir-green);
+    }
+    .lobby-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    /* PHASE 2: MAIN 3-COLUMN BOARD */
+    .board-layout {
+      display: grid;
+      grid-template-columns: minmax(250px, 315px) minmax(0, 1fr) minmax(250px, 315px);
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 1120px) {
+      .board-layout {
+        grid-template-columns: 1fr 1fr;
+      }
+      .center-panel {
+        grid-column: 1 / -1;
+        order: 3;
+      }
+    }
+    @media (max-width: 720px) {
+      .board-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .team-panel {
+      background: var(--card-white);
+      border: 2px solid var(--border-soft);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      padding: 16px;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    .team-panel.active-turn {
+      border-color: var(--gold);
+      box-shadow: 0 14px 36px rgba(200, 162, 83, 0.22);
+    }
+
+    .team-header {
+      background: var(--bg-ivory);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      text-align: center;
+      cursor: pointer;
+      position: relative;
+    }
+    .team-panel.active-turn .team-header {
+      background: linear-gradient(180deg, #FFFDF7, var(--gold-soft));
+      border-color: rgba(200, 162, 83, 0.55);
+    }
+    .turn-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--fir-green);
+      color: #FFFFFF;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+      visibility: hidden;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+    .team-panel.active-turn .turn-badge {
+      visibility: visible;
+      opacity: 1;
+    }
+    .team-name {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: clamp(1.25rem, 1.6vw, 1.55rem);
+      font-weight: 700;
+      color: var(--fir-green);
+      margin-bottom: 8px;
+      word-break: break-word;
+    }
+    .team-score-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+    .score-pill {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 6px;
+      background: #FFFFFF;
+      border: 1px solid var(--border-soft);
+      border-radius: 999px;
+      padding: 5px 16px;
+    }
+    .score-num {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--cranberry);
+      line-height: 1;
+    }
+    .score-unit {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .adjust-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      border: 1px solid var(--border-soft);
+      color: var(--fir-green);
+      font-weight: 700;
+      font-size: 0.95rem;
+      display: grid;
+      place-items: center;
+    }
+    .adjust-btn:hover { background: var(--gold-soft); border-color: var(--gold); }
+    .team-hint {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+
+    /* SVG TREE STAGE */
+    .tree-stage {
+      margin-top: 10px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    .tree-svg {
+      width: 100%;
+      max-width: 280px;
+      height: auto;
+      display: block;
+    }
+
+    @keyframes ornamentHang {
+      0% { opacity: 0; transform: translateY(-16px) scale(0.35); }
+      65% { opacity: 1; transform: translateY(3px) scale(1.14); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .ornament-item.just-added > * {
+      animation: ornamentHang 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes twinkleSoft {
+      0%, 100% { opacity: 0.62; }
+      50% { opacity: 1; }
+    }
+    .fairy-light.on {
+      animation: twinkleSoft 2.8s ease-in-out infinite;
+    }
+    @keyframes starGlow {
+      0%, 100% { filter: drop-shadow(0 0 8px rgba(229, 188, 94, 0.75)); }
+      50% { filter: drop-shadow(0 0 18px rgba(229, 188, 94, 1)); }
+    }
+    .star-lit {
+      animation: starGlow 2.4s ease-in-out infinite;
+    }
+
+    /* CENTER PANEL – 10 CATEGORIES */
+    .center-panel {
+      background: var(--card-white);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      padding: 20px;
+    }
+    .center-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .center-header h2 {
+      font-size: clamp(1.3rem, 1.9vw, 1.65rem);
+    }
+    .remaining-chip {
+      background: var(--fir-soft);
+      color: var(--fir-green);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    .categories-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 640px) {
+      .categories-grid { grid-template-columns: 1fr; }
+    }
+
+    .cat-card {
+      background: var(--bg-ivory);
+      border: 1.5px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 13px 15px;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+    }
+    .cat-card:hover {
+      border-color: var(--gold);
+      background: #FFFFFF;
+      box-shadow: 0 6px 18px rgba(30, 70, 56, 0.08);
+    }
+    .cat-card.selected {
+      background: var(--fir-green);
+      border-color: var(--fir-green);
+      color: #FFFFFF;
+    }
+    .cat-card.exhausted {
+      opacity: 0.56;
+    }
+    .cat-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+    .cat-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      background: #FFFFFF;
+      display: grid;
+      place-items: center;
+      font-size: 1.35rem;
+      flex-shrink: 0;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+    }
+    .cat-info { min-width: 0; }
+    .cat-title {
+      font-weight: 700;
+      font-size: clamp(0.95rem, 1.08vw, 1.05rem);
+      color: var(--fir-green);
+      line-height: 1.25;
+    }
+    .cat-subtitle {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+    .cat-card.selected .cat-title,
+    .cat-card.selected .cat-subtitle {
+      color: #FFFFFF;
+    }
+    .cat-card.selected .cat-subtitle { opacity: 0.85; }
+    .cat-count {
+      background: #FFFFFF;
+      color: var(--fir-green);
+      border: 1px solid var(--border-soft);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .cat-card.selected .cat-count {
+      background: rgba(255, 255, 255, 0.18);
+      color: #FFFFFF;
+      border-color: rgba(255, 255, 255, 0.35);
+    }
+
+    /* QUESTION PICKER DRAWER */
+    .question-picker {
+      display: none;
+      margin-top: 18px;
+      background: var(--gold-soft);
+      border: 1.5px solid rgba(200, 162, 83, 0.55);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      animation: fadeIn 0.2s ease;
+    }
+    .picker-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .picker-title {
+      font-weight: 700;
+      font-size: 1.06rem;
+      color: var(--fir-green);
+    }
+    .picker-numbers {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .num-btn {
+      background: #FFFFFF;
+      border: 1.5px solid var(--border-soft);
+      border-radius: var(--radius-sm);
+      padding: 12px 8px;
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--fir-green);
+    }
+    .num-btn:hover:not(:disabled) {
+      border-color: var(--fir-green);
+      background: var(--fir-green);
+      color: #FFFFFF;
+    }
+    .num-btn.used {
+      background: #ECEAE4;
+      color: #8C9490;
+      border-color: #DCD8CE;
+      text-decoration: line-through;
+    }
+
+    /* MODALS */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 800;
+      background: rgba(18, 36, 30, 0.58);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: flex-start;
+      justify-content: center;
+      padding: clamp(14px, 3.5vh, 40px) 16px 40px;
+      overflow-y: auto;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 860px;
+      background: var(--card-white);
+      border-radius: 24px;
+      border: 2px solid var(--border-soft);
+      box-shadow: var(--shadow-modal);
+      padding: clamp(20px, 3vw, 34px);
+      position: relative;
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+    .modal-card.grinch-mode {
+      background: #F1F8F3;
+      border-color: #2E7D54;
+    }
+
+    .modal-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .badge-cat {
+      background: var(--fir-soft);
+      color: var(--fir-green);
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+    .badge-team {
+      background: var(--gold-soft);
+      color: var(--gold-dark);
+      border: 1px solid rgba(200, 162, 83, 0.45);
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+    .modal-close {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: var(--bg-ivory);
+      border: 1px solid var(--border-soft);
+      font-size: 1.2rem;
+      color: var(--text-muted);
+      display: grid;
+      place-items: center;
+    }
+    .modal-close:hover { background: var(--cranberry-soft); color: var(--cranberry); }
+
+    .grinch-banner {
+      display: none;
+      background: linear-gradient(135deg, #1E5D3E, #2C7A52);
+      color: #FFFFFF;
+      border-radius: var(--radius-md);
+      padding: 14px 18px;
+      font-weight: 700;
+      font-size: clamp(1rem, 1.35vw, 1.18rem);
+      text-align: center;
+      margin-bottom: 16px;
+      box-shadow: 0 8px 20px rgba(30, 93, 62, 0.25);
+    }
+    .modal-card.grinch-mode .grinch-banner { display: block; }
+
+    .question-box {
+      background: var(--bg-ivory);
+      border: 1px solid var(--border-soft);
+      border-radius: 18px;
+      padding: clamp(22px, 3.2vw, 36px) clamp(18px, 2.5vw, 30px);
+      text-align: center;
+      margin-bottom: 18px;
+    }
+    .modal-card.grinch-mode .question-box {
+      background: #FFFFFF;
+      border-color: rgba(46, 125, 84, 0.3);
+    }
+    .question-hint {
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--gold-dark);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 10px;
+    }
+    .question-text {
+      font-family: 'Inter', sans-serif;
+      font-size: clamp(1.5rem, 2.8vw, 2.35rem);
+      font-weight: 700;
+      color: var(--text-main);
+      line-height: 1.32;
+      margin: 0;
+    }
+
+    /* QUESTION TIMER */
+    .q-timer-bar {
+      background: var(--bg-ivory);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      margin-bottom: 16px;
+    }
+    .q-timer-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .q-timer-display {
+      font-size: clamp(1.15rem, 1.6vw, 1.4rem);
+      font-weight: 700;
+      color: var(--fir-green);
+      font-variant-numeric: tabular-nums;
+    }
+    .q-timer-display.urgent { color: var(--cranberry); }
+    .q-timer-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: #E7E2D7;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, var(--fir-green), var(--gold));
+      border-radius: 999px;
+      transition: width 0.35s linear;
+    }
+    .progress-fill.grinch { background: linear-gradient(90deg, #21734A, #4EB07B); }
+    .progress-fill.urgent { background: var(--cranberry); }
+
+    /* ANSWER REVEAL */
+    .answer-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .answer-box {
+      display: none;
+      background: #FFFDF7;
+      border: 1.5px solid var(--gold);
+      border-radius: var(--radius-md);
+      padding: 15px 18px;
+      margin-bottom: 18px;
+    }
+    .answer-box.visible { display: block; animation: fadeIn 0.2s ease; }
+    .answer-label {
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--gold-dark);
+      margin-bottom: 4px;
+    }
+    .answer-content {
+      font-size: clamp(1.1rem, 1.5vw, 1.35rem);
+      font-weight: 700;
+      color: var(--fir-green);
+    }
+
+    .resolution-banner {
+      display: none;
+      border-radius: var(--radius-md);
+      padding: 14px 18px;
+      font-weight: 700;
+      font-size: 1.05rem;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+    .resolution-banner.visible { display: block; }
+    .resolution-banner.steal-win {
+      background: #E6F4EC;
+      color: #1A5938;
+      border: 1.5px solid #2E7D54;
+    }
+    .resolution-banner.no-point {
+      background: var(--cranberry-soft);
+      color: var(--cranberry);
+      border: 1.5px solid rgba(142, 36, 48, 0.3);
+    }
+
+    .eval-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 640px) {
+      .eval-grid { grid-template-columns: 1fr; }
+    }
+    .btn-grinch {
+      background: linear-gradient(135deg, #256E48, #1A5436);
+      color: #FFFFFF;
+      font-weight: 700;
+      padding: 14px 18px;
+      border-radius: var(--radius-md);
+      font-size: clamp(0.95rem, 1.15vw, 1.06rem);
+    }
+    .btn-grinch:hover { filter: brightness(1.07); }
+
+    /* PHASE 4: GRAND FINALE & WINNER */
+    .finale-card {
+      max-width: 960px;
+      margin: 14px auto 0;
+      background: var(--card-white);
+      border: 2px solid rgba(200, 162, 83, 0.6);
+      border-radius: 26px;
+      box-shadow: var(--shadow-card);
+      padding: clamp(24px, 4vw, 44px);
+      text-align: center;
+    }
+    .finale-task {
+      background: var(--gold-soft);
+      border: 1.5px solid rgba(200, 162, 83, 0.55);
+      border-radius: 18px;
+      padding: 24px;
+      margin: 22px 0;
+      font-size: clamp(1.25rem, 2.2vw, 1.75rem);
+      font-weight: 700;
+      color: var(--fir-green);
+      line-height: 1.4;
+    }
+    .finale-clock {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: clamp(3.2rem, 7vw, 5.2rem);
+      font-weight: 700;
+      color: var(--fir-green);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.05;
+      margin: 12px 0 18px;
+    }
+    .finale-clock.urgent { color: var(--cranberry); }
+    .finale-controls, .award-grid {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .award-section {
+      border-top: 1px solid var(--border-soft);
+      padding-top: 24px;
+      margin-top: 12px;
+    }
+    .award-section h3 {
+      font-size: 1.25rem;
+      margin-bottom: 16px;
+    }
+
+    /* WINNER SCREEN */
+    .winner-card {
+      max-width: 1080px;
+      margin: 12px auto 0;
+      background: var(--card-white);
+      border: 2px solid var(--gold);
+      border-radius: 28px;
+      box-shadow: var(--shadow-card);
+      padding: clamp(24px, 4vw, 44px);
+      text-align: center;
+    }
+    .winner-headline {
+      font-size: clamp(2rem, 3.8vw, 3.1rem);
+      color: var(--fir-green);
+      margin-bottom: 8px;
+    }
+    .winner-subtext {
+      font-size: clamp(1.05rem, 1.4vw, 1.25rem);
+      color: var(--text-muted);
+      margin: 0 0 28px;
+    }
+    .winner-trees {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 24px;
+      margin-bottom: 28px;
+    }
+    @media (max-width: 720px) {
+      .winner-trees { grid-template-columns: 1fr; }
+    }
+    .winner-team-box {
+      background: var(--bg-ivory);
+      border: 2px solid var(--border-soft);
+      border-radius: 22px;
+      padding: 20px;
+    }
+    .winner-team-box.champion {
+      background: linear-gradient(180deg, #FFFDF6, var(--gold-soft));
+      border-color: var(--gold);
+      box-shadow: 0 14px 36px rgba(200, 162, 83, 0.24);
+    }
+    .winner-team-name {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: clamp(1.4rem, 2vw, 1.85rem);
+      font-weight: 700;
+      color: var(--fir-green);
+    }
+    .winner-team-score {
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: var(--cranberry);
+      margin: 6px 0 12px;
+    }
+
+    /* EDITOR MODAL */
+    .editor-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .editor-tab {
+      background: var(--bg-ivory);
+      border: 1px solid var(--border-soft);
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--fir-green);
+    }
+    .editor-tab.active {
+      background: var(--fir-green);
+      color: #FFFFFF;
+      border-color: var(--fir-green);
+    }
+    .editor-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 52vh;
+      overflow-y: auto;
+      padding-right: 4px;
+      margin-bottom: 18px;
+    }
+    .editor-row {
+      display: grid;
+      grid-template-columns: 42px 1fr 1fr auto;
+      gap: 10px;
+      align-items: center;
+      background: var(--bg-ivory);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-sm);
+      padding: 10px;
+    }
+    @media (max-width: 720px) {
+      .editor-row { grid-template-columns: 1fr; }
+    }
+    .editor-num {
+      font-weight: 700;
+      color: var(--fir-green);
+      text-align: center;
+    }
+    .editor-input {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border-soft);
+      font-family: inherit;
+      font-size: 0.92rem;
+      background: #FFFFFF;
+    }
+    .editor-used-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .editor-footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    /* TOAST */
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--fir-green);
+      color: #FFFFFF;
+      padding: 12px 22px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      box-shadow: 0 12px 28px rgba(18, 42, 34, 0.28);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      z-index: 999;
+      text-align: center;
+      max-width: 92vw;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="snow-canvas" aria-hidden="true"></canvas>
+  <canvas id="celebration-canvas" aria-hidden="true"></canvas>
+
+  <div class="app-shell">
+    <!-- TOP BAR -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">🎄</div>
+        <div>
+          <div class="brand-title serif">The Christmas Tree Battle</div>
+          <div class="brand-sub">Souboj vánočních stromečků • Angličtina A1–A2</div>
+        </div>
+      </div>
+
+      <div class="music-bar" aria-label="Přehrávač vánočních koled">
+        <button type="button" id="btn-music-toggle" class="btn-pill">🎵 Koledy: Přehrát</button>
+        <button type="button" id="btn-music-prev" class="btn-icon-sm" title="Předchozí koleda">⏮️</button>
+        <span id="carol-track-name" class="track-name">Silent Night</span>
+        <button type="button" id="btn-music-next" class="btn-icon-sm" title="Další koleda">⏭️</button>
+        <div class="volume-wrap">
+          <span aria-hidden="true">🔊</span>
+          <input type="range" id="music-volume" min="0" max="100" value="25" aria-label="Hlasitost koled" />
+          <span id="music-volume-label">25 %</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" id="btn-snow-toggle" class="btn-pill active-toggle">❄️ Sníh: Zap</button>
+        <button type="button" id="btn-sfx-toggle" class="btn-pill active-toggle">🔔 Efekty: Zap</button>
+        <button type="button" id="btn-open-editor" class="btn-pill">📝 Editor otázek</button>
+        <button type="button" id="btn-open-lobby" class="btn-pill">🔄 Nová hra / Lobby</button>
+        <button type="button" id="btn-open-finale" class="btn-gold">⭐ VELKÉ FINÁLE: Zlatá hvězda (+3 body)</button>
+      </div>
+    </header>
+
+    <!-- PHASE 1: LOBBY -->
+    <section id="view-lobby" class="view-section">
+      <div class="lobby-card">
+        <div class="lobby-header">
+          <div class="lobby-kicker">Vánoční salón • Nastavení týmů</div>
+          <h1>Souboj vánočních stromečků</h1>
+          <p>Dva týmy, deset svátečních kategorií, sto otázek a jedna zářící Zlatá hvězda na špičku.</p>
+        </div>
+
+        <div class="lobby-grid">
+          <div class="field-group">
+            <label for="input-team1">Název 1. týmu (vlevo)</label>
+            <input type="text" id="input-team1" class="text-input" value="⭐ Tým Hvězdy" maxlength="40" />
+          </div>
+          <div class="field-group">
+            <label for="input-team2">Název 2. týmu (vpravo)</label>
+            <input type="text" id="input-team2" class="text-input" value="👼 Tým Andělé" maxlength="40" />
+          </div>
+        </div>
+
+        <div class="timer-selector">
+          <div>
+            <strong style="color: var(--fir-green);">⏱️ Časovač na poradu v týmu</strong>
+            <div style="font-size: 0.88rem; color: var(--text-muted);">Kolik vteřin má tým na společnou přípravu odpovědi?</div>
+          </div>
+          <div id="lobby-timer-options" class="timer-pills">
+            <button type="button" class="timer-pill" data-sec="15">15 s</button>
+            <button type="button" class="timer-pill selected" data-sec="20">20 s</button>
+            <button type="button" class="timer-pill" data-sec="30">30 s</button>
+          </div>
+        </div>
+
+        <div class="rules-box">
+          <div class="rule-item">
+            <h3>🎄 1. Zdobení stromečku</h3>
+            <p>Za každou správnou odpověď získá tým <strong>+1 bod</strong> a na jeho stromečku se s cinknutím zavěsí nová vánoční ozdoba.</p>
+          </div>
+          <div class="rule-item">
+            <h3>💚 2. Pravidlo Grinch (10 s)</h3>
+            <p>Pokud tým odpoví špatně, soupeř má <strong>10 vteřin</strong> na opravu a může mu ozdobu i bod ukořistit pro svůj stromeček.</p>
+          </div>
+          <div class="rule-item">
+            <h3>⭐ 3. Velké finále (+3 body)</h3>
+            <p>V závěru hodiny oba týmy napíší 3 bezchybné vánoční věty. Vítěz rozsvítí <strong>Zlatou hvězdu</strong> na špičce stromečku!</p>
+          </div>
+        </div>
+
+        <div class="lobby-footer">
+          <label class="checkbox-label">
+            <input type="checkbox" id="chk-auto-music" checked />
+            <span>🎵 Rovnou spustit jemné koledy na pozadí (25 % hlasitost)</span>
+          </label>
+          <div class="lobby-buttons">
+            <button type="button" id="btn-start-battle" class="btn-primary">🎄 OTEVŘÍT SOUBOJ STROMEČKŮ</button>
+            <button type="button" id="btn-resume-battle" class="btn-secondary" style="display: none;">▶️ Pokračovat v rozehrané hře</button>
+            <button type="button" id="btn-reset-all" class="btn-secondary" style="display: none;">🧹 Vynulovat skóre a ozdoby</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PHASE 2: MAIN BOARD -->
+    <section id="view-board" class="view-section">
+      <div class="board-layout">
+        <!-- TEAM 1 -->
+        <aside id="team-panel-0" class="team-panel">
+          <div id="team-header-0" class="team-header" title="Kliknutím přepnete tah na tento tým">
+            <div class="turn-badge">👉 NA TAHU</div>
+            <div id="team-name-0" class="team-name">⭐ Tým Hvězdy</div>
+            <div class="team-score-row">
+              <button type="button" class="adjust-btn" data-team="0" data-delta="-1" title="Odebrat 1 bod">−</button>
+              <div class="score-pill">
+                <span id="team-score-0" class="score-num">0</span>
+                <span id="team-score-label-0" class="score-unit">bodů</span>
+              </div>
+              <button type="button" class="adjust-btn" data-team="0" data-delta="1" title="Přidat 1 bod">+</button>
+            </div>
+            <div class="team-hint">Kliknutím na kartu přepnete tah</div>
+          </div>
+          <div id="tree-stage-0" class="tree-stage"></div>
+        </aside>
+
+        <!-- CENTER: 10 CATEGORIES -->
+        <main class="center-panel">
+          <div class="center-header">
+            <h2>Vyberte vánoční kategorii</h2>
+            <span id="total-remaining-chip" class="remaining-chip">Zbývá 100 / 100 otázek</span>
+          </div>
+
+          <div id="categories-grid" class="categories-grid"></div>
+
+          <div id="question-picker" class="question-picker">
+            <div class="picker-top">
+              <div id="picker-cat-title" class="picker-title"></div>
+              <button type="button" id="btn-close-picker" class="btn-pill">✕ Zavřít výběr</button>
+            </div>
+            <div id="picker-number-grid" class="picker-numbers"></div>
+            <button type="button" id="btn-random-question" class="btn-primary" style="width: 100%;">
+              🎲 Náhodná nepoužitá otázka z kategorie
+            </button>
+          </div>
+        </main>
+
+        <!-- TEAM 2 -->
+        <aside id="team-panel-1" class="team-panel">
+          <div id="team-header-1" class="team-header" title="Kliknutím přepnete tah na tento tým">
+            <div class="turn-badge">👉 NA TAHU</div>
+            <div id="team-name-1" class="team-name">👼 Tým Andělé</div>
+            <div class="team-score-row">
+              <button type="button" class="adjust-btn" data-team="1" data-delta="-1" title="Odebrat 1 bod">−</button>
+              <div class="score-pill">
+                <span id="team-score-1" class="score-num">0</span>
+                <span id="team-score-label-1" class="score-unit">bodů</span>
+              </div>
+              <button type="button" class="adjust-btn" data-team="1" data-delta="1" title="Přidat 1 bod">+</button>
+            </div>
+            <div class="team-hint">Kliknutím na kartu přepnete tah</div>
+          </div>
+          <div id="tree-stage-1" class="tree-stage"></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- PHASE 4A: GRAND FINALE -->
+    <section id="view-finale" class="view-section">
+      <div class="finale-card">
+        <div class="lobby-kicker">Velké finále • Zlatá hvězda na špičku (+3 body)</div>
+        <h1 style="font-size: clamp(1.9rem, 3.4vw, 2.7rem);">Závěrečná výzva pro oba týmy</h1>
+        <div class="finale-task">
+          „Napište společně na papír 3 bezchybné anglické vánoční věty o tom, co děláte o Vánocích.“
+        </div>
+
+        <div id="finale-clock" class="finale-clock">03:00</div>
+        <div class="finale-controls">
+          <button type="button" id="btn-finale-start" class="btn-primary">▶️ Spustit 3 minuty</button>
+          <button type="button" id="btn-finale-pause" class="btn-secondary">⏸️ Pauza</button>
+          <button type="button" id="btn-finale-reset" class="btn-secondary">🔄 Reset 03:00</button>
+          <button type="button" id="btn-finale-back" class="btn-secondary">← Zpět ke stromečkům</button>
+        </div>
+
+        <div class="award-section">
+          <h3>Po přečtení a kontrole vět udělte Zlatou hvězdu:</h3>
+          <div class="award-grid">
+            <button type="button" id="btn-award-t1" class="btn-gold">⭐ Zlatá hvězda pro Tým 1 (+3 body)</button>
+            <button type="button" id="btn-award-t2" class="btn-gold">⭐ Zlatá hvězda pro Tým 2 (+3 body)</button>
+            <button type="button" id="btn-award-tie" class="btn-primary">🤝 Remíza – oběma týmům (+3 body)</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PHASE 4B: WINNING SCREEN -->
+    <section id="view-winner" class="view-section">
+      <div class="winner-card">
+        <div class="lobby-kicker">Slavnostní vyhlášení • Merry Christmas!</div>
+        <h1 id="winner-headline" class="winner-headline">Vítězí tým!</h1>
+        <p id="winner-subtext" class="winner-subtext"></p>
+
+        <div class="winner-trees">
+          <div id="winner-card-0" class="winner-team-box">
+            <div id="winner-name-0" class="winner-team-name"></div>
+            <div id="winner-score-0" class="winner-team-score"></div>
+            <div id="winner-tree-0" class="tree-stage"></div>
+          </div>
+          <div id="winner-card-1" class="winner-team-box">
+            <div id="winner-name-1" class="winner-team-name"></div>
+            <div id="winner-score-1" class="winner-team-score"></div>
+            <div id="winner-tree-1" class="tree-stage"></div>
+          </div>
+        </div>
+
+        <div class="lobby-buttons">
+          <button type="button" id="btn-winner-back" class="btn-secondary">🎄 Zpět na hrací desku</button>
+          <button type="button" id="btn-winner-lobby" class="btn-primary">🔄 Nová hra / Lobby</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- PHASE 3: QUESTION MODAL -->
+  <div id="question-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-question-text">
+    <div id="question-modal-card" class="modal-card">
+      <div class="modal-top">
+        <div class="badge-row">
+          <span id="modal-cat-badge" class="badge-cat">Kategorie</span>
+          <span id="modal-team-badge" class="badge-team">Na tahu</span>
+        </div>
+        <div class="badge-row">
+          <button type="button" id="btn-speak-en" class="btn-pill">🔊 Přečíst anglicky (en-GB)</button>
+          <button type="button" id="btn-close-qmodal" class="modal-close" title="Zavřít okno">✕</button>
+        </div>
+      </div>
+
+      <div id="grinch-banner" class="grinch-banner"></div>
+
+      <div class="question-box">
+        <div id="modal-question-hint" class="question-hint"></div>
+        <p id="modal-question-text" class="question-text"></p>
+      </div>
+
+      <div class="q-timer-bar">
+        <div class="q-timer-top">
+          <div id="q-timer-display" class="q-timer-display">⏱️ 00:20</div>
+          <div class="q-timer-controls">
+            <button type="button" id="btn-qtimer-start" class="btn-pill">▶️ Start</button>
+            <button type="button" id="btn-qtimer-pause" class="btn-pill">⏸️ Pauza</button>
+            <button type="button" id="btn-qtimer-reset" class="btn-pill">🔄 Reset</button>
+          </div>
+        </div>
+        <div class="progress-track">
+          <div id="q-timer-fill" class="progress-fill"></div>
+        </div>
+      </div>
+
+      <div class="answer-row">
+        <button type="button" id="btn-toggle-answer" class="btn-secondary">👁️ Zobrazit správnou odpověď / nápovědu</button>
+      </div>
+
+      <div id="modal-answer-box" class="answer-box">
+        <div class="answer-label">Správná odpověď / nápověda pro lektora</div>
+        <div id="modal-answer-content" class="answer-content"></div>
+      </div>
+
+      <div id="resolution-banner" class="resolution-banner"></div>
+
+      <div id="eval-normal" class="eval-grid">
+        <button type="button" id="btn-answer-correct" class="btn-primary">
+          🎄 SPRÁVNĚ! (+1 bod a ozdoba na stromeček)
+        </button>
+        <button type="button" id="btn-activate-grinch" class="btn-grinch">
+          💚 ŠPATNĚ – Aktivovat pravidlo GRINCH! (10 s pro soupeře)
+        </button>
+      </div>
+
+      <div id="eval-grinch" class="eval-grid" style="display: none;">
+        <button type="button" id="btn-grinch-steal" class="btn-grinch">
+          🎁 Soupeř opravil správně! (Ukradne ozdobu +1 bod)
+        </button>
+        <button type="button" id="btn-grinch-fail" class="btn-cranberry">
+          ❌ Neví ani soupeř (Ukázat odpověď a zavřít bez ozdoby)
+        </button>
+      </div>
+
+      <div id="eval-continue" style="display: none; text-align: center;">
+        <button type="button" id="btn-continue-after-grinch" class="btn-primary" style="min-width: 260px;">
+          🎄 Pokračovat ve hře
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- EDITOR MODAL -->
+  <div id="editor-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Editor otázek">
+    <div class="modal-card" style="max-width: 1020px;">
+      <div class="modal-top">
+        <h2 style="font-size: 1.55rem;">📝 Editor všech 100 vánočních otázek</h2>
+        <button type="button" id="btn-close-editor" class="modal-close" title="Zavřít editor">✕</button>
+      </div>
+      <div id="editor-tabs" class="editor-tabs"></div>
+      <div id="editor-list" class="editor-list"></div>
+      <div class="editor-footer">
+        <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+          <button type="button" id="btn-editor-unmark-all" class="btn-secondary">☑️ Odznačit všechny jako nepoužité</button>
+          <button type="button" id="btn-editor-restore-defaults" class="btn-secondary">↩️ Obnovit původních 100 otázek</button>
+        </div>
+        <button type="button" id="btn-editor-save" class="btn-primary">💾 Uložit změny</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ====================================================================
+         1. KOMPLETNÍ DATABÁZE 100 VÁNOČNÍCH OTÁZEK (10 KATEGORIÍ × 10 OTÁZEK)
+         ==================================================================== */
+      const DEFAULT_CATEGORIES = [
+        {
+          id: 1,
+          icon: '❄️',
+          title: 'Vánoční slovíčka',
+          subtitle: 'Přeložte do angličtiny',
+          hintLabel: 'Přeložte český výraz do angličtiny',
+          isCzechPrompt: true,
+          questions: [
+            { q: 'Kapr', a: 'carp' },
+            { q: 'Sněhulák', a: 'snowman' },
+            { q: 'Vánoční stromeček', a: 'Christmas tree' },
+            { q: 'Dárek', a: 'present / gift' },
+            { q: 'Svíčka', a: 'candle' },
+            { q: 'Hvězda', a: 'star' },
+            { q: 'Zvonek', a: 'bell' },
+            { q: 'Anděl', a: 'angel' },
+            { q: 'Sníh', a: 'snow' },
+            { q: 'Vánoční cukroví', a: 'Christmas cookies / sweets' }
+          ]
+        },
+        {
+          id: 2,
+          icon: '🇬🇧',
+          title: 'Britské a světové Vánoce',
+          subtitle: 'TRUE / FALSE',
+          hintLabel: 'Rozhodněte: TRUE (pravda) nebo FALSE (nepravda)',
+          isCzechPrompt: false,
+          questions: [
+            { q: 'British people open presents on 24th December.', a: 'FALSE – až 25. prosince ráno (Christmas Day).' },
+            { q: 'Santa Claus lives at the North Pole.', a: 'TRUE' },
+            { q: 'People in the UK usually eat carp for Christmas dinner.', a: 'FALSE – jedí krocana (turkey).' },
+            { q: "26th December is called 'Boxing Day' in the UK.", a: 'TRUE' },
+            { q: 'Santa Claus flies with reindeer (sobi).', a: 'TRUE' },
+            { q: 'In Australia, Christmas is in summer.', a: 'TRUE' },
+            { q: 'British people watch the King on TV at 3 PM on Christmas Day.', a: 'TRUE' },
+            { q: 'Santa Claus wears a green coat.', a: 'FALSE – červený (red).' },
+            { q: 'British children hang stockings (punčochy) for small presents.', a: 'TRUE' },
+            { q: 'Christmas Day is on 25th December.', a: 'TRUE' }
+          ]
+        },
+        {
+          id: 3,
+          icon: '🍪',
+          title: 'Vánoční jídlo a pití',
+          subtitle: 'Food & Drink',
+          hintLabel: 'Food & Drink – odpovězte anglicky',
+          isCzechPrompt: false,
+          questions: [
+            { q: 'What is traditional Czech Christmas dinner?', a: 'Carp and potato salad / schnitzel.' },
+            { q: 'What meat do British people eat at Christmas?', a: 'Turkey (krocan).' },
+            { q: 'Do you like fish soup?', a: "Otevřená odpověď celou větou (Yes, I do. / No, I don't...)." },
+            { q: 'How many kinds of Christmas cookies do you usually bake?', a: 'Otevřená odpověď celou větou (I usually bake...).' },
+            { q: 'What hot drink do people drink at Christmas markets?', a: 'Mulled wine (svařák), tea, punch, hot chocolate.' },
+            { q: 'Do you eat vánočka for breakfast on Christmas Eve?', a: 'Otevřená odpověď celou větou (Yes, I usually eat...).' },
+            { q: 'What is your favourite Christmas cookie?', a: 'Otevřená odpověď celou větou (My favourite cookie is...).' },
+            { q: 'Who cooks Christmas dinner in your family?', a: 'Otevřená odpověď celou větou (I cook... / My husband cooks...).' },
+            { q: 'Do you drink wine, beer, or champagne on Christmas Eve?', a: 'Otevřená odpověď celou větou (On Christmas Eve, we drink...).' },
+            { q: 'Name 3 ingredients in Czech potato salad in English.', a: 'Např. potatoes, eggs, carrots, peas, onion, pickles, mayonnaise.' }
+          ]
+        },
+        {
+          id: 4,
+          icon: '🍎',
+          title: 'České tradice v angličtině',
+          subtitle: 'Czech Traditions',
+          hintLabel: 'Czech Traditions – odpovězte anglicky',
+          isCzechPrompt: false,
+          questions: [
+            { q: 'Who brings presents to Czech children?', a: 'Baby Jesus (Ježíšek).' },
+            { q: 'When do you decorate your Christmas tree?', a: 'Otevřená odpověď celou větou (We decorate our tree on...).' },
+            { q: "What golden animal do you see if you don't eat all day on 24th December?", a: 'A golden pig (zlaté prasátko)!' },
+            { q: 'Do you cut an apple on Christmas Eve? What do you want to see?', a: 'A star (hvězdičku) + vlastní odpověď.' },
+            { q: 'What do people put under their plate for money?', a: 'A fish scale (rybí šupina).' },
+            { q: 'Do you go to church at midnight (Midnight Mass)?', a: "Otevřená odpověď celou větou (Yes, we go... / No, we don't...)." },
+            { q: "What is 'koleda' in English?", a: 'Christmas carol.' },
+            { q: 'Do you sing Christmas carols at home?', a: 'Otevřená odpověď celou větou.' },
+            { q: 'What do you usually do on 25th and 26th December?', a: 'Otevřená odpověď celou větou (We visit family...).' },
+            { q: 'Do you have a real tree or an artificial (plastic) tree?', a: 'Otevřená odpověď celou větou (We have a real / artificial tree).' }
+          ]
+        },
+        {
+          id: 5,
+          icon: '🧣',
+          title: 'Zima a počasí',
+          subtitle: 'Winter & Weather',
+          hintLabel: 'Winter & Weather – odpovězte anglicky',
+          isCzechPrompt: false,
+          questions: [
+            { q: 'Which 3 months are winter months?', a: 'December, January, February.' },
+            { q: 'Do you like snow? Why / why not?', a: 'Otevřená odpověď celou větou (Yes, because... / No, because...).' },
+            { q: 'Name 4 winter clothes in English.', a: 'Např. coat, hat, scarf, gloves, boots, sweater, jacket.' },
+            { q: 'What is the weather like today?', a: 'Otevřená odpověď celou větou (Today it is cold / sunny / cloudy...).' },
+            { q: 'Do you prefer a white Christmas or a warm Christmas?', a: 'Otevřená odpověď celou větou (I prefer...).' },
+            { q: 'Can you ski or ice-skate?', a: "Otevřená odpověď celou větou (Yes, I can... / No, I can't...)." },
+            { q: 'Is it usually cold or warm in December in the Czech Republic?', a: 'It is usually cold.' },
+            { q: 'What do you like to do at home when it snows?', a: 'Otevřená odpověď celou větou (When it snows, I like...).' },
+            { q: 'Do you like winter sports?', a: 'Otevřená odpověď celou větou.' },
+            { q: 'What is your favourite season of the year?', a: 'Otevřená odpověď celou větou (My favourite season is spring/summer/autumn/winter).' }
+          ]
+        },
+        {
+          id: 6,
+          icon: '🎬',
+          title: 'Pohádky, filmy a písničky',
+          subtitle: 'Movies & Songs',
+          hintLabel: 'Movies & Songs – doplňte nebo odpovězte anglicky',
+          isCzechPrompt: false,
+          questions: [
+            { q: 'What is your favourite Czech Christmas fairy tale?', a: 'Otevřená odpověď celou větou (My favourite fairy tale is...).' },
+            { q: 'What is the English name of Popelka?', a: 'Cinderella.' },
+            { q: 'Finish the song: Jingle Bells, Jingle Bells, Jingle all the ...', a: 'way!' },
+            { q: 'Finish the song: We wish you a Merry ...', a: 'Christmas!' },
+            { q: "Who sings the famous song 'Last Christmas'?", a: 'Wham! / George Michael.' },
+            { q: 'Do you like the movie Home Alone (Sám doma)?', a: 'Otevřená odpověď celou větou.' },
+            { q: "What is 'Tichá noc' in English?", a: 'Silent Night.' },
+            { q: 'Do you watch TV a lot at Christmas?', a: 'Otevřená odpověď celou větou.' },
+            { q: 'Who is the green monster who hates Christmas?', a: 'The Grinch.' },
+            { q: 'Finish the song: All I Want for Christmas Is ...', a: 'You!' }
+          ]
+        },
+        {
+          id: 7,
+          icon: '🕯️',
+          title: 'Můj Štědrý den',
+          subtitle: 'My Christmas Eve',
+          hintLabel: 'My Christmas Eve – odpovězte celou větou',
+          isCzechPrompt: false,
+          questions: [
+            { q: 'What time do you wake up on 24th December?', a: 'Otevřená odpověď celou větou (I wake up at...).' },
+            { q: 'Are you relaxed or busy on Christmas Eve?', a: 'Otevřená odpověď celou větou (I am usually...).' },
+            { q: 'What time do you have Christmas dinner?', a: 'Otevřená odpověď celou větou (We have dinner at...).' },
+            { q: 'When do you open your presents?', a: 'Otevřená odpověď celou větou (We open presents after dinner / at...).' },
+            { q: 'Who is with you on Christmas Eve?', a: 'Otevřená odpověď celou větou (My husband / family / children...).' },
+            { q: 'Do you go for a walk on 24th December?', a: 'Otevřená odpověď celou větou.' },
+            { q: 'What do you wear for Christmas dinner?', a: 'Otevřená odpověď celou větou (I wear a nice dress / trousers...).' },
+            { q: 'What time do you go to bed on Christmas Eve?', a: 'Otevřená odpověď celou větou (I go to bed at...).' },
+            { q: 'Do you like the smell of a Christmas tree?', a: 'Otevřená odpověď celou větou.' },
+            { q: 'What is your favourite moment of Christmas Eve?', a: 'Otevřená odpověď celou větou (My favourite moment is...).' }
+          ]
+        },
+        {
+          id: 8,
+          icon: '🎁',
+          title: 'Dárky a nakupování',
+          subtitle: 'Presents & Shopping',
+          hintLabel: 'Presents & Shopping – odpovězte celou větou',
+          isCzechPrompt: false,
+          questions: [
+            { q: 'When do you buy Christmas presents? (In November, or at the last minute?)', a: 'Otevřená odpověď celou větou.' },
+            { q: 'Do you buy presents in shops or online?', a: 'Otevřená odpověď celou větou.' },
+            { q: 'Do you like wrapping presents (balit dárky)?', a: 'Otevřená odpověď celou větou.' },
+            { q: 'What is a good Christmas present for a man?', a: 'Otevřená odpověď celou větou (A good present is...).' },
+            { q: 'What is a good Christmas present for a woman?', a: 'Otevřená odpověď celou větou (A good present is...).' },
+            { q: 'What do you want for Christmas this year?', a: 'Otevřená odpověď celou větou (I want / would like...).' },
+            { q: 'Do you like getting socks or pyjamas for Christmas?', a: 'Otevřená odpověď celou větou.' },
+            { q: 'Do you prefer giving presents or getting presents?', a: 'Otevřená odpověď celou větou (I prefer...).' },
+            { q: 'Whose present is always the most difficult to buy?', a: "Otevřená odpověď celou větou (My husband's / father's...)." },
+            { q: 'Do you buy a Christmas present for a pet (dog, cat)?', a: 'Otevřená odpověď celou větou.' }
+          ]
+        },
+        {
+          id: 9,
+          icon: '🔍',
+          title: 'Vánoční hádanky',
+          subtitle: 'What is it?',
+          hintLabel: 'Uhádněte anglické slovo podle nápovědy',
+          isCzechPrompt: false,
+          questions: [
+            { q: 'It is white and cold. It falls from the sky in winter.', a: 'Snow.' },
+            { q: 'He is an old man in red clothes. He has a white beard.', a: 'Santa Claus.' },
+            { q: 'It is green. We put lights and stars on it in our living room.', a: 'Christmas tree.' },
+            { q: 'It is a fish. Czech people eat it on 24th December.', a: 'Carp.' },
+            { q: 'It is white and cold. Children make it in the garden with a carrot nose.', a: 'Snowman.' },
+            { q: 'It is the 12th month of the year.', a: 'December.' },
+            { q: 'It is small and sweet. People bake it in December.', a: 'Cookie (Christmas cookie).' },
+            { q: 'It is an animal with a red nose (Rudolph). It helps Santa.', a: 'Reindeer.' },
+            { q: 'It is under the tree in nice paper. You open it!', a: 'Present / gift.' },
+            { q: 'You put it on the table. It has fire and gives warm light.', a: 'Candle.' }
+          ]
+        },
+        {
+          id: 10,
+          icon: '⚖️',
+          title: 'Tohle nebo tamto?',
+          subtitle: 'This or That?',
+          hintLabel: 'Vyberte si jednu možnost a krátce řekněte proč (I prefer ... because ...)',
+          isCzechPrompt: false,
+          questions: [
+            { q: 'Carp OR schnitzel (řízek)?', a: 'Vlastní volba + krátké zdůvodnění (I prefer ... because ...).' },
+            { q: 'Real tree OR artificial (plastic) tree?', a: 'Vlastní volba + krátké zdůvodnění.' },
+            { q: 'Christmas in the mountains OR at home?', a: 'Vlastní volba + krátké zdůvodnění.' },
+            { q: 'Tea OR mulled wine (svařák)?', a: 'Vlastní volba + krátké zdůvodnění.' },
+            { q: 'Baking cookies OR buying cookies?', a: 'Vlastní volba + krátké zdůvodnění.' },
+            { q: 'Watching fairy tales OR going for a walk?', a: 'Vlastní volba + krátké zdůvodnění.' },
+            { q: 'Big family Christmas OR quiet Christmas for two?', a: 'Vlastní volba + krátké zdůvodnění.' },
+            { q: 'Snow and -10 °C OR sun and +10 °C?', a: 'Vlastní volba + krátké zdůvodnění.' },
+            { q: 'One big present OR five small presents?', a: 'Vlastní volba + krátké zdůvodnění.' },
+            { q: "Christmas OR New Year's Eve (Silvestr)?", a: 'Vlastní volba + krátké zdůvodnění.' }
+          ]
+        }
+      ];
+
+      /* ====================================================================
+         2. STAV HRY A UKLÁDÁNÍ DO LOCALSTORAGE
+         ==================================================================== */
+      const STORAGE_KEY = 'christmas_tree_battle_v1';
+
+      function deepClone(obj) {
+        return JSON.parse(JSON.stringify(obj));
+      }
+
+      function createInitialState() {
+        return {
+          view: 'lobby',
+          started: false,
+          teams: [
+            { name: '⭐ Tým Hvězdy', score: 0, hasStar: false },
+            { name: '👼 Tým Andělé', score: 0, hasStar: false }
+          ],
+          activeTeam: 0,
+          timerDuration: 20,
+          snowEnabled: true,
+          sfxEnabled: true,
+          musicVolume: 25,
+          usedMap: {},
+          categories: deepClone(DEFAULT_CATEGORIES)
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return createInitialState();
+          const parsed = JSON.parse(raw);
+          const base = createInitialState();
+          return {
+            ...base,
+            ...parsed,
+            teams: Array.isArray(parsed.teams) && parsed.teams.length === 2 ? parsed.teams : base.teams,
+            usedMap: parsed.usedMap && typeof parsed.usedMap === 'object' ? parsed.usedMap : {},
+            categories: Array.isArray(parsed.categories) && parsed.categories.length === 10
+              ? parsed.categories
+              : base.categories
+          };
+        } catch (err) {
+          return createInitialState();
+        }
+      }
+
+      const state = loadState();
+      let selectedCategoryId = null;
+      let lastAddedOrnament = { team: -1, index: -1 };
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          // Ignorovat případný limit úložiště v anonymním režimu
+        }
+      }
+
+      /* ====================================================================
+         3. VESTAVĚNÝ WEB AUDIO API PŘEHRÁVAČ KOLED (CELESTA / HRACÍ SKŘÍŇKA)
+         ==================================================================== */
+      const NOTE = {
+        R: 0,
+        C3: 130.81, D3: 146.83, E3: 164.81, F3: 174.61, G3: 196.00, A3: 220.00, Bb3: 233.08, B3: 246.94,
+        C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00, A4: 440.00, Bb4: 466.16, B4: 493.88,
+        C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880.00, C6: 1046.50
+      };
+
+      // Každá nota: [melodieHz, délkaVdobách, basHz]
+      const CAROLS = [
+        {
+          title: 'Silent Night (Tichá noc)',
+          bpm: 92,
+          notes: [
+            [NOTE.G4, 1.5, NOTE.C3], [NOTE.A4, 0.5, 0], [NOTE.G4, 1, 0], [NOTE.E4, 3, NOTE.C3],
+            [NOTE.G4, 1.5, NOTE.C3], [NOTE.A4, 0.5, 0], [NOTE.G4, 1, 0], [NOTE.E4, 3, NOTE.C3],
+            [NOTE.D5, 2, NOTE.G3], [NOTE.D5, 1, 0], [NOTE.B4, 3, NOTE.G3],
+            [NOTE.C5, 2, NOTE.C3], [NOTE.C5, 1, 0], [NOTE.G4, 3, NOTE.C3],
+            [NOTE.A4, 2, NOTE.F3], [NOTE.A4, 1, 0], [NOTE.C5, 1.5, NOTE.F3], [NOTE.B4, 0.5, 0], [NOTE.A4, 1, 0],
+            [NOTE.G4, 1.5, NOTE.C3], [NOTE.A4, 0.5, 0], [NOTE.G4, 1, 0], [NOTE.E4, 3, NOTE.C3],
+            [NOTE.A4, 2, NOTE.F3], [NOTE.A4, 1, 0], [NOTE.C5, 1.5, NOTE.F3], [NOTE.B4, 0.5, 0], [NOTE.A4, 1, 0],
+            [NOTE.G4, 1.5, NOTE.C3], [NOTE.A4, 0.5, 0], [NOTE.G4, 1, 0], [NOTE.E4, 3, NOTE.C3],
+            [NOTE.D5, 2, NOTE.G3], [NOTE.D5, 1, 0], [NOTE.F5, 1.5, NOTE.G3], [NOTE.D5, 0.5, 0], [NOTE.B4, 1, 0],
+            [NOTE.C5, 3, NOTE.C3], [NOTE.E5, 3, NOTE.C3],
+            [NOTE.C5, 1, NOTE.C3], [NOTE.G4, 1, NOTE.G3], [NOTE.E4, 1, 0],
+            [NOTE.G4, 1.5, NOTE.G3], [NOTE.F4, 0.5, 0], [NOTE.D4, 1, 0],
+            [NOTE.C4, 4, NOTE.C3], [NOTE.R, 2, 0]
+          ]
+        },
+        {
+          title: 'Jingle Bells',
+          bpm: 136,
+          notes: [
+            [NOTE.E4, 1, NOTE.C3], [NOTE.E4, 1, 0], [NOTE.E4, 2, NOTE.C3],
+            [NOTE.E4, 1, NOTE.C3], [NOTE.E4, 1, 0], [NOTE.E4, 2, NOTE.C3],
+            [NOTE.E4, 1, NOTE.C3], [NOTE.G4, 1, 0], [NOTE.C4, 1.5, NOTE.C3], [NOTE.D4, 0.5, 0], [NOTE.E4, 4, NOTE.C3],
+            [NOTE.F4, 1, NOTE.F3], [NOTE.F4, 1, 0], [NOTE.F4, 1.5, NOTE.F3], [NOTE.F4, 0.5, 0],
+            [NOTE.F4, 1, NOTE.C3], [NOTE.E4, 1, 0], [NOTE.E4, 1, NOTE.C3], [NOTE.E4, 0.5, 0], [NOTE.E4, 0.5, 0],
+            [NOTE.E4, 1, NOTE.D3], [NOTE.D4, 1, 0], [NOTE.D4, 1, NOTE.D3], [NOTE.E4, 1, 0],
+            [NOTE.D4, 2, NOTE.G3], [NOTE.G4, 2, NOTE.G3],
+            [NOTE.E4, 1, NOTE.C3], [NOTE.E4, 1, 0], [NOTE.E4, 2, NOTE.C3],
+            [NOTE.E4, 1, NOTE.C3], [NOTE.E4, 1, 0], [NOTE.E4, 2, NOTE.C3],
+            [NOTE.E4, 1, NOTE.C3], [NOTE.G4, 1, 0], [NOTE.C4, 1.5, NOTE.C3], [NOTE.D4, 0.5, 0], [NOTE.E4, 4, NOTE.C3],
+            [NOTE.F4, 1, NOTE.F3], [NOTE.F4, 1, 0], [NOTE.F4, 1.5, NOTE.F3], [NOTE.F4, 0.5, 0],
+            [NOTE.F4, 1, NOTE.C3], [NOTE.E4, 1, 0], [NOTE.E4, 1, NOTE.C3], [NOTE.E4, 0.5, 0], [NOTE.E4, 0.5, 0],
+            [NOTE.G4, 1, NOTE.G3], [NOTE.G4, 1, 0], [NOTE.F4, 1, NOTE.G3], [NOTE.D4, 1, 0], [NOTE.C4, 4, NOTE.C3], [NOTE.R, 2, 0]
+          ]
+        },
+        {
+          title: 'We Wish You a Merry Christmas',
+          bpm: 132,
+          notes: [
+            [NOTE.G4, 1, 0],
+            [NOTE.C5, 1, NOTE.C3], [NOTE.C5, 0.5, 0], [NOTE.D5, 0.5, 0], [NOTE.C5, 0.5, 0], [NOTE.B4, 0.5, 0],
+            [NOTE.A4, 1, NOTE.F3], [NOTE.A4, 1, 0], [NOTE.A4, 1, 0],
+            [NOTE.D5, 1, NOTE.D3], [NOTE.D5, 0.5, 0], [NOTE.E5, 0.5, 0], [NOTE.D5, 0.5, 0], [NOTE.C5, 0.5, 0],
+            [NOTE.B4, 1, NOTE.G3], [NOTE.G4, 1, 0], [NOTE.G4, 1, 0],
+            [NOTE.E5, 1, NOTE.C3], [NOTE.E5, 0.5, 0], [NOTE.F5, 0.5, 0], [NOTE.E5, 0.5, 0], [NOTE.D5, 0.5, 0],
+            [NOTE.C5, 1, NOTE.A3], [NOTE.A4, 1, 0], [NOTE.G4, 0.5, 0], [NOTE.G4, 0.5, 0],
+            [NOTE.A4, 1, NOTE.F3], [NOTE.D5, 1, NOTE.G3], [NOTE.B4, 1, 0], [NOTE.C5, 2, NOTE.C3],
+            [NOTE.G4, 1, 0],
+            [NOTE.C5, 1, NOTE.C3], [NOTE.C5, 1, 0], [NOTE.C5, 1, 0], [NOTE.B4, 2, NOTE.G3], [NOTE.B4, 1, 0],
+            [NOTE.C5, 1, NOTE.A3], [NOTE.B4, 1, 0], [NOTE.A4, 1, 0], [NOTE.G4, 2, NOTE.G3], [NOTE.D5, 1, 0],
+            [NOTE.E5, 1, NOTE.C3], [NOTE.D5, 1, 0], [NOTE.C5, 1, 0],
+            [NOTE.G5, 1, NOTE.G3], [NOTE.G4, 1, 0], [NOTE.G4, 0.5, 0], [NOTE.G4, 0.5, 0],
+            [NOTE.A4, 1, NOTE.F3], [NOTE.D5, 1, NOTE.G3], [NOTE.B4, 1, 0], [NOTE.C5, 3, NOTE.C3], [NOTE.R, 1.5, 0]
+          ]
+        },
+        {
+          title: 'O Christmas Tree (O Tannenbaum)',
+          bpm: 102,
+          notes: [
+            [NOTE.C4, 1, 0],
+            [NOTE.F4, 0.75, NOTE.F3], [NOTE.F4, 0.25, 0], [NOTE.F4, 1, 0], [NOTE.G4, 1, NOTE.C3],
+            [NOTE.A4, 0.75, NOTE.F3], [NOTE.A4, 0.25, 0], [NOTE.A4, 1.5, 0], [NOTE.A4, 0.5, 0],
+            [NOTE.G4, 0.5, NOTE.C3], [NOTE.A4, 0.5, 0], [NOTE.Bb4, 1, NOTE.Bb3], [NOTE.E4, 1, NOTE.C3],
+            [NOTE.G4, 1, NOTE.C3], [NOTE.F4, 1, NOTE.F3], [NOTE.C4, 1, 0],
+            [NOTE.F4, 0.75, NOTE.F3], [NOTE.F4, 0.25, 0], [NOTE.F4, 1, 0], [NOTE.G4, 1, NOTE.C3],
+            [NOTE.A4, 0.75, NOTE.F3], [NOTE.A4, 0.25, 0], [NOTE.A4, 1.5, 0], [NOTE.A4, 0.5, 0],
+            [NOTE.G4, 0.5, NOTE.C3], [NOTE.A4, 0.5, 0], [NOTE.Bb4, 1, NOTE.Bb3], [NOTE.E4, 1, NOTE.C3],
+            [NOTE.G4, 1, NOTE.C3], [NOTE.F4, 1, NOTE.F3], [NOTE.C5, 0.5, 0], [NOTE.C5, 0.5, 0],
+            [NOTE.A4, 0.5, NOTE.F3], [NOTE.D5, 1.5, NOTE.Bb3], [NOTE.C5, 0.5, 0], [NOTE.C5, 0.5, 0],
+            [NOTE.Bb4, 0.5, NOTE.C3], [NOTE.Bb4, 1.5, NOTE.C3], [NOTE.Bb4, 0.5, 0], [NOTE.Bb4, 0.5, 0],
+            [NOTE.G4, 0.5, NOTE.C3], [NOTE.C5, 1.5, NOTE.C3], [NOTE.Bb4, 0.5, 0], [NOTE.Bb4, 0.5, 0],
+            [NOTE.A4, 0.5, NOTE.F3], [NOTE.A4, 1.5, NOTE.F3], [NOTE.C4, 1, 0],
+            [NOTE.F4, 0.75, NOTE.F3], [NOTE.F4, 0.25, 0], [NOTE.F4, 1, 0], [NOTE.G4, 1, NOTE.C3],
+            [NOTE.A4, 0.75, NOTE.F3], [NOTE.A4, 0.25, 0], [NOTE.A4, 1.5, 0], [NOTE.A4, 0.5, 0],
+            [NOTE.G4, 0.5, NOTE.C3], [NOTE.A4, 0.5, 0], [NOTE.Bb4, 1, NOTE.Bb3], [NOTE.E4, 1, NOTE.C3],
+            [NOTE.G4, 1, NOTE.C3], [NOTE.F4, 3, NOTE.F3], [NOTE.R, 1.5, 0]
+          ]
+        }
+      ];
+
+      class ChristmasAudioEngine {
+        constructor() {
+          this.ctx = null;
+          this.musicGain = null;
+          this.sfxGain = null;
+          this.isPlaying = false;
+          this.trackIndex = 0;
+          this.noteIndex = 0;
+          this.stepTimeout = null;
+          this.volume = state.musicVolume / 100;
+        }
+
+        ensureContext() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            this.ctx = new AudioCtx();
+
+            this.musicGain = this.ctx.createGain();
+            this.musicGain.gain.value = this.volume * 0.42;
+
+            // Měkký celesta dozvuk
+            const delayNode = this.ctx.createDelay(1.0);
+            delayNode.delayTime.value = 0.26;
+            const delayFeedback = this.ctx.createGain();
+            delayFeedback.gain.value = 0.22;
+            const delayFilter = this.ctx.createBiquadFilter();
+            delayFilter.type = 'lowpass';
+            delayFilter.frequency.value = 1800;
+
+            this.musicGain.connect(this.ctx.destination);
+            this.musicGain.connect(delayNode);
+            delayNode.connect(delayFilter);
+            delayFilter.connect(delayFeedback);
+            delayFeedback.connect(delayNode);
+            delayFilter.connect(this.ctx.destination);
+
+            this.sfxGain = this.ctx.createGain();
+            this.sfxGain.gain.value = 0.35;
+            this.sfxGain.connect(this.ctx.destination);
+          }
+          if (this.ctx.state === 'suspended') {
+            this.ctx.resume();
+          }
+        }
+
+        setVolume(percent) {
+          this.volume = Math.max(0, Math.min(100, percent)) / 100;
+          if (this.musicGain && this.ctx) {
+            this.musicGain.gain.setTargetAtTime(this.volume * 0.42, this.ctx.currentTime, 0.05);
+          }
+        }
+
+        playCelestaNote(freq, durationSec, isBass = false) {
+          if (!freq || !this.ctx || !this.musicGain) return;
+          const now = this.ctx.currentTime;
+
+          const voiceGain = this.ctx.createGain();
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.value = isBass ? 950 : 2600;
+
+          const osc1 = this.ctx.createOscillator();
+          osc1.type = 'sine';
+          osc1.frequency.setValueAtTime(freq, now);
+
+          const osc2 = this.ctx.createOscillator();
+          osc2.type = 'triangle';
+          osc2.frequency.setValueAtTime(isBass ? freq : freq * 2, now);
+
+          const osc2Gain = this.ctx.createGain();
+          osc2Gain.gain.value = isBass ? 0.18 : 0.14;
+
+          osc1.connect(filter);
+          osc2.connect(osc2Gain);
+          osc2Gain.connect(filter);
+          filter.connect(voiceGain);
+          voiceGain.connect(this.musicGain);
+
+          const peak = isBass ? 0.24 : 0.45;
+          const release = Math.min(1.6, Math.max(0.55, durationSec * 1.15));
+
+          voiceGain.gain.setValueAtTime(0.0001, now);
+          voiceGain.gain.linearRampToValueAtTime(peak, now + 0.018);
+          voiceGain.gain.exponentialRampToValueAtTime(peak * 0.22, now + Math.min(durationSec, 0.55));
+          voiceGain.gain.exponentialRampToValueAtTime(0.0001, now + release);
+
+          osc1.start(now);
+          osc2.start(now);
+          osc1.stop(now + release + 0.05);
+          osc2.stop(now + release + 0.05);
+        }
+
+        scheduleNext() {
+          if (!this.isPlaying) return;
+          const track = CAROLS[this.trackIndex];
+          const [melodyHz, beats, bassHz] = track.notes[this.noteIndex];
+          const durSec = beats * (60 / track.bpm);
+
+          if (melodyHz > 0) this.playCelestaNote(melodyHz, durSec, false);
+          if (bassHz > 0) this.playCelestaNote(bassHz, durSec * 1.5, true);
+
+          this.noteIndex++;
+          if (this.noteIndex >= track.notes.length) {
+            this.noteIndex = 0;
+            this.trackIndex = (this.trackIndex + 1) % CAROLS.length;
+            updateMusicUI();
+          }
+
+          this.stepTimeout = setTimeout(() => this.scheduleNext(), Math.max(40, durSec * 1000));
+        }
+
+        play() {
+          this.ensureContext();
+          if (this.isPlaying) return;
+          this.isPlaying = true;
+          updateMusicUI();
+          this.scheduleNext();
+        }
+
+        pause() {
+          this.isPlaying = false;
+          if (this.stepTimeout) {
+            clearTimeout(this.stepTimeout);
+            this.stepTimeout = null;
+          }
+          updateMusicUI();
+        }
+
+        toggle() {
+          if (this.isPlaying) this.pause();
+          else this.play();
+        }
+
+        nextTrack() {
+          this.trackIndex = (this.trackIndex + 1) % CAROLS.length;
+          this.noteIndex = 0;
+          updateMusicUI();
+          if (this.isPlaying) {
+            clearTimeout(this.stepTimeout);
+            this.scheduleNext();
+          }
+        }
+
+        prevTrack() {
+          this.trackIndex = (this.trackIndex - 1 + CAROLS.length) % CAROLS.length;
+          this.noteIndex = 0;
+          updateMusicUI();
+          if (this.isPlaying) {
+            clearTimeout(this.stepTimeout);
+            this.scheduleNext();
+          }
+        }
+
+        sfxOrnamentChime() {
+          if (!state.sfxEnabled) return;
+          this.ensureContext();
+          const now = this.ctx.currentTime;
+          [NOTE.E5, NOTE.G5, NOTE.C6].forEach((hz, idx) => {
+            const t = now + idx * 0.065;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(hz, t);
+            gain.gain.setValueAtTime(0.0001, t);
+            gain.gain.linearRampToValueAtTime(0.24, t + 0.01);
+            gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
+            osc.connect(gain);
+            gain.connect(this.sfxGain);
+            osc.start(t);
+            osc.stop(t + 0.75);
+          });
+        }
+
+        sfxTick() {
+          if (!state.sfxEnabled) return;
+          this.ensureContext();
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(880, now);
+          osc.frequency.exponentialRampToValueAtTime(620, now + 0.045);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(0.14, now + 0.005);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.07);
+          osc.connect(gain);
+          gain.connect(this.sfxGain);
+          osc.start(now);
+          osc.stop(now + 0.09);
+        }
+
+        sfxGrinchPizzicato() {
+          if (!state.sfxEnabled) return;
+          this.ensureContext();
+          const now = this.ctx.currentTime;
+          [NOTE.E4, NOTE.G4, NOTE.Bb4, NOTE.E5].forEach((hz, idx) => {
+            const t = now + idx * 0.075;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            const filter = this.ctx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.value = 1600;
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(hz, t);
+            gain.gain.setValueAtTime(0.0001, t);
+            gain.gain.linearRampToValueAtTime(0.26, t + 0.008);
+            gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
+            osc.connect(filter);
+            filter.connect(gain);
+            gain.connect(this.sfxGain);
+            osc.start(t);
+            osc.stop(t + 0.28);
+          });
+        }
+
+        sfxGoldenStarHarp() {
+          if (!state.sfxEnabled) return;
+          this.ensureContext();
+          const now = this.ctx.currentTime;
+          [NOTE.C4, NOTE.E4, NOTE.G4, NOTE.B4, NOTE.C5, NOTE.E5, NOTE.G5, NOTE.C6].forEach((hz, idx) => {
+            const t = now + idx * 0.085;
+            const osc = this.ctx.createOscillator();
+            const osc2 = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            const subGain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(hz, t);
+            osc2.type = 'triangle';
+            osc2.frequency.setValueAtTime(hz * 2, t);
+            subGain.gain.value = 0.12;
+            osc.connect(gain);
+            osc2.connect(subGain);
+            subGain.connect(gain);
+            gain.connect(this.sfxGain);
+            gain.gain.setValueAtTime(0.0001, t);
+            gain.gain.linearRampToValueAtTime(0.26, t + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.0001, t + 1.8);
+            osc.start(t);
+            osc2.start(t);
+            osc.stop(t + 1.85);
+            osc2.stop(t + 1.85);
+          });
+        }
+      }
+
+      const audio = new ChristmasAudioEngine();
+
+      /* ====================================================================
+         4. INTERAKTIVNÍ SVG VÁNOČNÍ STROMEČEK (34 POZIC + SVĚTÝLKA + HVĚZDA)
+         ==================================================================== */
+      const ORNAMENT_SLOTS = [
+        { x: 160, y: 108 },
+        { x: 141, y: 146 }, { x: 180, y: 148 },
+        { x: 160, y: 170 },
+        { x: 125, y: 192 }, { x: 196, y: 193 },
+        { x: 146, y: 208 }, { x: 176, y: 210 },
+        { x: 106, y: 238 }, { x: 214, y: 239 },
+        { x: 135, y: 245 }, { x: 186, y: 247 },
+        { x: 160, y: 256 },
+        { x: 92, y: 282 }, { x: 228, y: 282 },
+        { x: 122, y: 288 }, { x: 198, y: 289 },
+        { x: 150, y: 295 }, { x: 174, y: 295 },
+        { x: 82, y: 325 }, { x: 238, y: 325 },
+        { x: 112, y: 332 }, { x: 208, y: 332 },
+        { x: 142, y: 336 }, { x: 178, y: 336 },
+        { x: 160, y: 320 },
+        { x: 151, y: 128 }, { x: 171, y: 130 },
+        { x: 118, y: 263 }, { x: 203, y: 264 },
+        { x: 97, y: 306 }, { x: 222, y: 307 },
+        { x: 130, y: 313 }, { x: 190, y: 314 }
+      ];
+
+      const FAIRY_LIGHTS = [
+        { x: 147, y: 116 }, { x: 172, y: 122 },
+        { x: 132, y: 162 }, { x: 162, y: 155 }, { x: 189, y: 166 },
+        { x: 117, y: 212 }, { x: 148, y: 224 }, { x: 182, y: 221 }, { x: 206, y: 214 },
+        { x: 100, y: 262 }, { x: 136, y: 270 }, { x: 167, y: 272 }, { x: 202, y: 268 }, { x: 223, y: 260 },
+        { x: 88, y: 310 }, { x: 127, y: 344 }, { x: 160, y: 346 }, { x: 196, y: 343 }, { x: 232, y: 310 }
+      ];
+
+      function renderOrnamentSVG(typeIndex, x, y, isJustAdded) {
+        const type = typeIndex % 7;
+        const cls = isJustAdded ? 'ornament-item just-added' : 'ornament-item';
+        let inner = '';
+
+        switch (type) {
+          case 0: // Vínová koule
+            inner = `
+              <line x1="0" y1="-13" x2="0" y2="-8" stroke="#C8A253" stroke-width="1.3"/>
+              <rect x="-3" y="-10" width="6" height="3.2" rx="1" fill="#D5B263"/>
+              <circle cx="0" cy="0" r="8.5" fill="#8E2430" stroke="#6E1822" stroke-width="0.8"/>
+              <ellipse cx="-2.8" cy="-3" rx="2.4" ry="1.4" transform="rotate(-25 -2.8 -3)" fill="rgba(255,245,220,0.68)"/>
+              <path d="M-7.5 1.5 Q0 5 7.5 1.5" fill="none" stroke="#E7C97E" stroke-width="1.1" opacity="0.85"/>
+            `;
+            break;
+          case 1: // Zlatá hvězdička
+            inner = `
+              <line x1="0" y1="-13" x2="0" y2="-8" stroke="#C8A253" stroke-width="1.2"/>
+              <polygon points="0,-9.5 2.7,-3.1 9.5,-2.5 4.2,2 5.9,8.8 0,5.2 -5.9,8.8 -4.2,2 -9.5,-2.5 -2.7,-3.1"
+                fill="#E2BE68" stroke="#A68236" stroke-width="0.9"/>
+              <circle cx="0" cy="-0.5" r="2.2" fill="#FFF7DF" opacity="0.7"/>
+            `;
+            break;
+          case 2: // Zvoneček
+            inner = `
+              <line x1="0" y1="-13" x2="0" y2="-8" stroke="#C8A253" stroke-width="1.2"/>
+              <path d="M0,-8 C5,-8 6.5,-2 8,5 L-8,5 C-6.5,-2 -5,-8 0,-8 Z" fill="#D9B25B" stroke="#9C782D" stroke-width="0.9"/>
+              <circle cx="0" cy="6.6" r="2.1" fill="#A68236"/>
+              <path d="M-4.5,-2 C-3.5,-5 -1.5,-6 0,-6" fill="none" stroke="#FFF4D1" stroke-width="1.2" stroke-linecap="round"/>
+            `;
+            break;
+          case 3: // Mašlička
+            inner = `
+              <path d="M0,0 C-4,-6 -10,-6 -9,-1 C-8,4 -3,3 0,0 Z" fill="#9E2A37" stroke="#6E1822" stroke-width="0.7"/>
+              <path d="M0,0 C4,-6 10,-6 9,-1 C8,4 3,3 0,0 Z" fill="#9E2A37" stroke="#6E1822" stroke-width="0.7"/>
+              <path d="M-1,1 L-5,9 L-2,8 L0,2 Z" fill="#8E2430"/>
+              <path d="M1,1 L5,9 L2,8 L0,2 Z" fill="#8E2430"/>
+              <circle cx="0" cy="0" r="2.3" fill="#D5B263"/>
+            `;
+            break;
+          case 4: // Bílá vločka
+            inner = `
+              <g stroke="#FAF8F3" stroke-width="1.5" stroke-linecap="round">
+                <line x1="0" y1="-8.5" x2="0" y2="8.5"/>
+                <line x1="-8.5" y1="0" x2="8.5" y2="0"/>
+                <line x1="-6" y1="-6" x2="6" y2="6"/>
+                <line x1="-6" y1="6" x2="6" y2="-6"/>
+              </g>
+              <circle cx="0" cy="0" r="2.1" fill="#FFFFFF"/>
+            `;
+            break;
+          case 5: // Perníček
+            inner = `
+              <line x1="0" y1="-13" x2="0" y2="-8" stroke="#C8A253" stroke-width="1.1"/>
+              <circle cx="0" cy="-4.5" r="3.4" fill="#B5753C" stroke="#7E4C20" stroke-width="0.7"/>
+              <path d="M-6.5,0.2 L6.5,0.2 M-2.5,0 L-4.5,7.5 M2.5,0 L4.5,7.5" stroke="#B5753C" stroke-width="3.2" stroke-linecap="round"/>
+              <rect x="-3" y="-1" width="6" height="6.5" rx="2.5" fill="#B5753C"/>
+              <circle cx="-1.1" cy="-5" r="0.6" fill="#FFFFFF"/>
+              <circle cx="1.1" cy="-5" r="0.6" fill="#FFFFFF"/>
+              <circle cx="0" cy="1.5" r="0.8" fill="#FAF8F3"/>
+              <circle cx="0" cy="3.8" r="0.8" fill="#8E2430"/>
+            `;
+            break;
+          case 6: // Svíčka
+            inner = `
+              <rect x="-2.6" y="-2" width="5.2" height="10" rx="1.2" fill="#FFFDF7" stroke="#D7CEBE" stroke-width="0.7"/>
+              <rect x="-4" y="7.5" width="8" height="2" rx="1" fill="#C8A253"/>
+              <path d="M0,-10 C2.4,-7 2.4,-4 0,-2.6 C-2.4,-4 -2.4,-7 0,-10 Z" fill="#F6C453"/>
+              <path d="M0,-8 C1.1,-6.2 1.1,-4.5 0,-3.5 C-1.1,-4.5 -1.1,-6.2 0,-8 Z" fill="#FFF7D6"/>
+            `;
+            break;
+        }
+        return `<g class="${cls}" transform="translate(${x}, ${y})"><g>${inner}</g></g>`;
+      }
+
+      function buildTreeSVG(teamIdx, score, hasStar, prefix = 'main') {
+        const uid = `${prefix}-t${teamIdx}`;
+        const ornamentCount = Math.max(0, Math.min(score, ORNAMENT_SLOTS.length));
+        const litLights = Math.min(FAIRY_LIGHTS.length, Math.ceil(score * 1.1));
+
+        let lightsMarkup = '';
+        FAIRY_LIGHTS.forEach((pt, idx) => {
+          const isOn = idx < litLights;
+          const delay = ((idx % 5) * 0.4).toFixed(1);
+          lightsMarkup += isOn
+            ? `<g class="fairy-light on" style="animation-delay:${delay}s">
+                 <circle cx="${pt.x}" cy="${pt.y}" r="6.2" fill="rgba(247, 217, 136, 0.32)"/>
+                 <circle cx="${pt.x}" cy="${pt.y}" r="2.7" fill="#FFF4C7" stroke="#D9AF52" stroke-width="0.7"/>
+               </g>`
+            : `<circle cx="${pt.x}" cy="${pt.y}" r="2.1" fill="#173328" opacity="0.45"/>`;
+        });
+
+        let ornamentsMarkup = '';
+        for (let i = 0; i < ornamentCount; i++) {
+          const slot = ORNAMENT_SLOTS[i];
+          const justAdded = prefix === 'main' && lastAddedOrnament.team === teamIdx && lastAddedOrnament.index === i;
+          ornamentsMarkup += renderOrnamentSVG(i + teamIdx * 2, slot.x, slot.y, justAdded);
+        }
+
+        const topperMarkup = hasStar
+          ? `<g class="star-lit" transform="translate(160, 44)">
+               <circle cx="0" cy="0" r="28" fill="url(#starHalo-${uid})" opacity="0.85"/>
+               <polygon points="0,-24 6.8,-8.2 23.8,-6.6 10.8,4.6 14.8,21.5 0,12.4 -14.8,21.5 -10.8,4.6 -23.8,-6.6 -6.8,-8.2"
+                 fill="url(#starGrad-${uid})" stroke="#9C7628" stroke-width="1.3"/>
+               <polygon points="0,-14 3.8,-4.5 13,-3.6 6,2.6 8.2,11.5 0,6.8 -8.2,11.5 -6,2.6 -13,-3.6 -3.8,-4.5"
+                 fill="#FFF8DF" opacity="0.65"/>
+             </g>`
+          : `<g transform="translate(160, 46)" opacity="0.7">
+               <polygon points="0,-18 5,-6.2 17.5,-5 8,3.4 11,16 0,9.2 -11,16 -8,3.4 -17.5,-5 -5,-6.2"
+                 fill="rgba(200, 162, 83, 0.1)" stroke="#C8A253" stroke-width="1.5" stroke-dasharray="3.5 3"/>
+             </g>`;
+
+        return `
+          <svg class="tree-svg" viewBox="0 0 320 426" role="img" aria-label="Vánoční stromeček týmu, počet ozdob: ${score}">
+            <defs>
+              <linearGradient id="firDark-${uid}" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#214E3E"/>
+                <stop offset="100%" stop-color="#143227"/>
+              </linearGradient>
+              <linearGradient id="firMid-${uid}" x1="0" y1="0" x2="0.8" y2="1">
+                <stop offset="0%" stop-color="#285D4A"/>
+                <stop offset="100%" stop-color="#193E31"/>
+              </linearGradient>
+              <linearGradient id="firLight-${uid}" x1="0" y1="0" x2="0.5" y2="1">
+                <stop offset="0%" stop-color="#2F6B56"/>
+                <stop offset="100%" stop-color="#1E4638"/>
+              </linearGradient>
+              <linearGradient id="potGrad-${uid}" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#7E202B"/>
+                <stop offset="45%" stop-color="#9A2A37"/>
+                <stop offset="100%" stop-color="#6B1923"/>
+              </linearGradient>
+              <linearGradient id="starGrad-${uid}" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#FFF2B8"/>
+                <stop offset="45%" stop-color="#E5BC5E"/>
+                <stop offset="100%" stop-color="#B58A32"/>
+              </linearGradient>
+              <radialGradient id="starHalo-${uid}" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#FFEBA0" stop-opacity="0.9"/>
+                <stop offset="100%" stop-color="#FFEBA0" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+
+            <ellipse cx="160" cy="408" rx="74" ry="11" fill="rgba(30, 70, 56, 0.12)"/>
+            <rect x="147" y="346" width="26" height="30" rx="3" fill="#68472F"/>
+            <rect x="150" y="346" width="8" height="30" fill="#7D583C" opacity="0.5"/>
+            <path d="M122,368 L198,368 L190,406 C189,409 186,410 182,410 L138,410 C134,410 131,409 130,406 Z" fill="url(#potGrad-${uid})"/>
+            <rect x="117" y="362" width="86" height="9" rx="4.5" fill="#C8A253"/>
+            <line x1="126" y1="382" x2="194" y2="382" stroke="#E0BE71" stroke-width="1.5" opacity="0.65"/>
+
+            <path d="M160,256 C120,282 82,310 58,342 C82,352 108,347 124,354 C140,361 152,356 160,358 C168,356 180,361 196,354 C212,347 238,352 262,342 C238,310 200,282 160,256 Z" fill="url(#firDark-${uid})"/>
+            <path d="M160,206 C126,232 92,262 72,295 C96,304 118,299 134,306 C148,311 155,308 160,310 C165,308 172,311 186,306 C202,299 224,304 248,295 C228,262 194,232 160,206 Z" fill="url(#firMid-${uid})"/>
+            <path d="M160,156 C132,182 104,212 88,246 C110,254 128,249 142,255 C152,259 156,257 160,258 C164,257 168,259 178,255 C192,249 210,254 232,246 C216,212 188,182 160,156 Z" fill="url(#firDark-${uid})"/>
+            <path d="M160,108 C138,132 118,162 104,195 C124,202 138,197 148,202 C155,205 158,204 160,205 C162,204 165,205 172,202 C182,197 196,202 216,195 C202,162 182,132 160,108 Z" fill="url(#firMid-${uid})"/>
+            <path d="M160,58 C144,84 128,116 118,146 C134,152 146,149 160,153 C174,149 186,152 202,146 C192,116 176,84 160,58 Z" fill="url(#firLight-${uid})"/>
+
+            <path d="M132,132 Q160,144 188,132" fill="none" stroke="#DFC078" stroke-width="1.3" stroke-dasharray="2 3" opacity="0.55"/>
+            <path d="M116,182 Q160,198 204,182" fill="none" stroke="#DFC078" stroke-width="1.3" stroke-dasharray="2 3" opacity="0.55"/>
+            <path d="M100,235 Q160,255 220,235" fill="none" stroke="#DFC078" stroke-width="1.4" stroke-dasharray="2 3" opacity="0.55"/>
+            <path d="M84,288 Q160,310 236,288" fill="none" stroke="#DFC078" stroke-width="1.4" stroke-dasharray="2 3" opacity="0.55"/>
+            <path d="M72,334 Q160,356 248,334" fill="none" stroke="#DFC078" stroke-width="1.4" stroke-dasharray="2 3" opacity="0.5"/>
+
+            <path d="M124,145 Q138,148 148,145" fill="none" stroke="rgba(250,248,243,0.28)" stroke-width="2" stroke-linecap="round"/>
+            <path d="M112,194 Q128,198 142,194" fill="none" stroke="rgba(250,248,243,0.26)" stroke-width="2" stroke-linecap="round"/>
+            <path d="M96,245 Q116,250 132,245" fill="none" stroke="rgba(250,248,243,0.24)" stroke-width="2" stroke-linecap="round"/>
+            <path d="M192,294 Q212,299 234,293" fill="none" stroke="rgba(250,248,243,0.24)" stroke-width="2" stroke-linecap="round"/>
+
+            <g>${lightsMarkup}</g>
+            <g>${ornamentsMarkup}</g>
+            ${topperMarkup}
+          </svg>
+        `;
+      }
+
+      /* ====================================================================
+         5. JEMNÉ SNĚŽENÍ + FINÁLOVÁ SPRŠKA ZLATÝCH HVĚZDIČEK
+         ==================================================================== */
+      const snowCanvas = document.getElementById('snow-canvas');
+      const snowCtx = snowCanvas.getContext('2d');
+      let snowflakes = [];
+
+      function resizeSnow() {
+        snowCanvas.width = window.innerWidth;
+        snowCanvas.height = window.innerHeight;
+      }
+
+      function initSnow() {
+        resizeSnow();
+        snowflakes = [];
+        const count = Math.min(68, Math.floor(window.innerWidth / 22));
+        for (let i = 0; i < count; i++) {
+          snowflakes.push({
+            x: Math.random() * snowCanvas.width,
+            y: Math.random() * snowCanvas.height,
+            r: Math.random() * 2.4 + 1.1,
+            vy: Math.random() * 0.45 + 0.22,
+            vx: Math.random() * 0.35 - 0.175,
+            phase: Math.random() * Math.PI * 2,
+            alpha: Math.random() * 0.35 + 0.16
+          });
+        }
+      }
+
+      function animateSnow() {
+        if (state.snowEnabled) {
+          snowCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+          snowflakes.forEach((f) => {
+            f.phase += 0.008;
+            f.y += f.vy;
+            f.x += f.vx + Math.sin(f.phase) * 0.28;
+            if (f.y > snowCanvas.height + 8) {
+              f.y = -8;
+              f.x = Math.random() * snowCanvas.width;
+            }
+            if (f.x > snowCanvas.width + 8) f.x = -8;
+            if (f.x < -8) f.x = snowCanvas.width + 8;
+
+            snowCtx.beginPath();
+            snowCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+            snowCtx.fillStyle = `rgba(200, 162, 83, ${f.alpha * 0.55})`;
+            snowCtx.fill();
+            snowCtx.beginPath();
+            snowCtx.arc(f.x - 0.3, f.y - 0.3, f.r * 0.72, 0, Math.PI * 2);
+            snowCtx.fillStyle = `rgba(255, 255, 255, ${Math.min(0.85, f.alpha * 1.4)})`;
+            snowCtx.fill();
+          });
+        }
+        requestAnimationFrame(animateSnow);
+      }
+
+      window.addEventListener('resize', resizeSnow);
+      initSnow();
+      animateSnow();
+
+      const celebCanvas = document.getElementById('celebration-canvas');
+      const celebCtx = celebCanvas.getContext('2d');
+      let celebRaf = null;
+
+      function launchGoldenCelebration() {
+        if (celebRaf) cancelAnimationFrame(celebRaf);
+        celebCanvas.width = window.innerWidth;
+        celebCanvas.height = window.innerHeight;
+        celebCanvas.style.display = 'block';
+
+        const particles = [];
+        for (let i = 0; i < 85; i++) {
+          particles.push({
+            x: Math.random() * celebCanvas.width,
+            y: -20 - Math.random() * celebCanvas.height * 0.5,
+            size: Math.random() * 6 + 4,
+            vy: Math.random() * 2.2 + 1.2,
+            vx: (Math.random() - 0.5) * 1.4,
+            rot: Math.random() * Math.PI * 2,
+            vrot: (Math.random() - 0.5) * 0.08,
+            color: i % 3 === 0 ? '#E5BC5E' : i % 3 === 1 ? '#FFF4CE' : '#C8A253',
+            life: 1
+          });
+        }
+
+        const startTime = performance.now();
+        function drawStar(ctx, x, y, r, rot, color, alpha) {
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.rotate(rot);
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          for (let i = 0; i < 5; i++) {
+            const angle = (i * 2 * Math.PI) / 5 - Math.PI / 2;
+            const innerAngle = angle + Math.PI / 5;
+            if (i === 0) ctx.moveTo(Math.cos(angle) * r, Math.sin(angle) * r);
+            else ctx.lineTo(Math.cos(angle) * r, Math.sin(angle) * r);
+            ctx.lineTo(Math.cos(innerAngle) * (r * 0.45), Math.sin(innerAngle) * (r * 0.45));
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+
+        function step(now) {
+          const elapsed = now - startTime;
+          celebCtx.clearRect(0, 0, celebCanvas.width, celebCanvas.height);
+          let alive = false;
+          particles.forEach((p) => {
+            p.y += p.vy;
+            p.x += p.vx;
+            p.rot += p.vrot;
+            if (elapsed > 3200) p.life = Math.max(0, p.life - 0.015);
+            if (p.life > 0 && p.y < celebCanvas.height + 30) {
+              alive = true;
+              drawStar(celebCtx, p.x, p.y, p.size, p.rot, p.color, p.life * 0.85);
+            }
+          });
+          if (alive && elapsed < 5200) {
+            celebRaf = requestAnimationFrame(step);
+          } else {
+            celebCanvas.style.display = 'none';
+            celebRaf = null;
+          }
+        }
+        celebRaf = requestAnimationFrame(step);
+      }
+
+      /* ====================================================================
+         6. POMOCNÉ FUNKCE A ČASOVAČE
+         ==================================================================== */
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+      }
+
+      function formatPointsWord(n) {
+        if (n === 1) return 'bod';
+        if (n >= 2 && n <= 4) return 'body';
+        return 'bodů';
+      }
+
+      function formatClock(sec) {
+        const s = Math.max(0, Math.floor(sec));
+        return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+      }
+
+      function qKey(catId, qIdx) {
+        return `${catId}-${qIdx}`;
+      }
+
+      function escapeHTML(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      let questionTimerInterval = null;
+      let finaleTimerInterval = null;
+
+      function clearQuestionTimer() {
+        if (questionTimerInterval !== null) {
+          clearInterval(questionTimerInterval);
+          questionTimerInterval = null;
+        }
+      }
+
+      function clearFinaleTimer() {
+        if (finaleTimerInterval !== null) {
+          clearInterval(finaleTimerInterval);
+          finaleTimerInterval = null;
+        }
+      }
+
+      function clearAllTimers() {
+        clearQuestionTimer();
+        clearFinaleTimer();
+      }
+
+      /* ====================================================================
+         7. PŘEPÍNÁNÍ OBRAZOVEK A VYKRESLOVÁNÍ UI
+         ==================================================================== */
+      function setView(viewName) {
+        clearAllTimers();
+        state.view = viewName;
+        saveState();
+
+        document.querySelectorAll('.view-section').forEach((sec) => sec.classList.remove('active'));
+        const target = document.getElementById(`view-${viewName}`);
+        if (target) target.classList.add('active');
+
+        if (viewName === 'lobby') renderLobby();
+        if (viewName === 'board') renderBoard();
+        if (viewName === 'finale') renderFinale();
+        if (viewName === 'winner') renderWinner();
+      }
+
+      function updateMusicUI() {
+        const btn = document.getElementById('btn-music-toggle');
+        document.getElementById('carol-track-name').textContent = CAROLS[audio.trackIndex].title;
+        if (audio.isPlaying) {
+          btn.textContent = '⏸️ Koledy: Pozastavit';
+          btn.classList.add('playing');
+        } else {
+          btn.textContent = '🎵 Koledy: Přehrát';
+          btn.classList.remove('playing');
+        }
+      }
+
+      function updateToggleButtons() {
+        const snowBtn = document.getElementById('btn-snow-toggle');
+        snowBtn.textContent = state.snowEnabled ? '❄️ Sníh: Zap' : '❄️ Sníh: Vyp';
+        snowBtn.classList.toggle('active-toggle', state.snowEnabled);
+        snowCanvas.classList.toggle('hidden-snow', !state.snowEnabled);
+
+        const sfxBtn = document.getElementById('btn-sfx-toggle');
+        sfxBtn.textContent = state.sfxEnabled ? '🔔 Efekty: Zap' : '🔕 Efekty: Vyp';
+        sfxBtn.classList.toggle('active-toggle', state.sfxEnabled);
+
+        document.getElementById('music-volume').value = state.musicVolume;
+        document.getElementById('music-volume-label').textContent = `${state.musicVolume} %`;
+      }
+
+      function renderLobby() {
+        document.getElementById('input-team1').value = state.teams[0].name;
+        document.getElementById('input-team2').value = state.teams[1].name;
+
+        document.querySelectorAll('#lobby-timer-options .timer-pill').forEach((btn) => {
+          btn.classList.toggle('selected', Number(btn.dataset.sec) === state.timerDuration);
+        });
+
+        const hasProgress = state.started || state.teams[0].score > 0 || state.teams[1].score > 0 || Object.keys(state.usedMap).length > 0;
+        document.getElementById('btn-resume-battle').style.display = hasProgress ? 'inline-flex' : 'none';
+        document.getElementById('btn-reset-all').style.display = hasProgress ? 'inline-flex' : 'none';
+      }
+
+      function renderBoard() {
+        for (let i = 0; i < 2; i++) {
+          const team = state.teams[i];
+          document.getElementById(`team-panel-${i}`).classList.toggle('active-turn', state.activeTeam === i);
+          document.getElementById(`team-name-${i}`).textContent = team.name;
+          document.getElementById(`team-score-${i}`).textContent = team.score;
+          document.getElementById(`team-score-label-${i}`).textContent = formatPointsWord(team.score);
+          document.getElementById(`tree-stage-${i}`).innerHTML = buildTreeSVG(i, team.score, team.hasStar, 'main');
+        }
+        lastAddedOrnament = { team: -1, index: -1 };
+
+        const totalQuestions = state.categories.reduce((sum, c) => sum + c.questions.length, 0);
+        let usedCount = 0;
+        state.categories.forEach((c) => {
+          c.questions.forEach((_, idx) => {
+            if (state.usedMap[qKey(c.id, idx)]) usedCount++;
+          });
+        });
+        document.getElementById('total-remaining-chip').textContent = `Zbývá ${totalQuestions - usedCount} / ${totalQuestions} otázek`;
+
+        const grid = document.getElementById('categories-grid');
+        grid.innerHTML = '';
+        state.categories.forEach((cat) => {
+          let remaining = 0;
+          cat.questions.forEach((_, idx) => {
+            if (!state.usedMap[qKey(cat.id, idx)]) remaining++;
+          });
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'cat-card';
+          if (selectedCategoryId === cat.id) btn.classList.add('selected');
+          if (remaining === 0) btn.classList.add('exhausted');
+
+          btn.innerHTML = `
+            <div class="cat-left">
+              <div class="cat-icon" aria-hidden="true">${cat.icon}</div>
+              <div class="cat-info">
+                <div class="cat-title">${cat.id}. ${escapeHTML(cat.title)}</div>
+                <div class="cat-subtitle">${escapeHTML(cat.subtitle)}</div>
+              </div>
+            </div>
+            <span class="cat-count">${remaining} / ${cat.questions.length}</span>
+          `;
+
+          btn.addEventListener('click', () => {
+            selectedCategoryId = cat.id;
+            renderBoard();
+            document.getElementById('question-picker').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          });
+
+          grid.appendChild(btn);
+        });
+
+        renderQuestionPicker();
+      }
+
+      function renderQuestionPicker() {
+        const picker = document.getElementById('question-picker');
+        if (!selectedCategoryId) {
+          picker.style.display = 'none';
+          return;
+        }
+        const cat = state.categories.find((c) => c.id === selectedCategoryId);
+        if (!cat) {
+          picker.style.display = 'none';
+          return;
+        }
+
+        picker.style.display = 'block';
+        document.getElementById('picker-cat-title').textContent = `${cat.icon} ${cat.id}. ${cat.title} (${cat.subtitle})`;
+
+        const numGrid = document.getElementById('picker-number-grid');
+        numGrid.innerHTML = '';
+        const unusedIndices = [];
+
+        cat.questions.forEach((_, idx) => {
+          const isUsed = Boolean(state.usedMap[qKey(cat.id, idx)]);
+          if (!isUsed) unusedIndices.push(idx);
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = isUsed ? 'num-btn used' : 'num-btn';
+          btn.disabled = isUsed;
+          btn.textContent = isUsed ? `${idx + 1} ✓` : `${idx + 1}`;
+          btn.title = isUsed ? 'Tato otázka již byla použita' : `Otevřít otázku č. ${idx + 1}`;
+          btn.addEventListener('click', () => openQuestionModal(cat.id, idx));
+          numGrid.appendChild(btn);
+        });
+
+        const randBtn = document.getElementById('btn-random-question');
+        randBtn.disabled = unusedIndices.length === 0;
+        randBtn.onclick = () => {
+          if (unusedIndices.length === 0) return;
+          const pick = unusedIndices[Math.floor(Math.random() * unusedIndices.length)];
+          openQuestionModal(cat.id, pick);
+        };
+      }
+
+      /* ====================================================================
+         8. MODÁLNÍ OKNO OTÁZKY A PRAVIDLO „GRINCH“
+         ==================================================================== */
+      let activeQuestion = null;
+      let qTimeTotal = 20;
+      let qTimeLeft = 20;
+      let qTimerRunning = false;
+
+      function updateQuestionTimerUI() {
+        const disp = document.getElementById('q-timer-display');
+        const fill = document.getElementById('q-timer-fill');
+        const isUrgent = qTimeLeft <= 5 && qTimeLeft > 0;
+        const isZero = qTimeLeft <= 0;
+
+        disp.textContent = isZero ? '⏰ 00:00 — Čas vypršel!' : `⏱️ ${formatClock(qTimeLeft)}`;
+        disp.classList.toggle('urgent', isUrgent || isZero);
+
+        const pct = qTimeTotal > 0 ? Math.max(0, (qTimeLeft / qTimeTotal) * 100) : 0;
+        fill.style.width = `${pct}%`;
+        fill.classList.toggle('urgent', isUrgent || isZero);
+        fill.classList.toggle('grinch', Boolean(activeQuestion && activeQuestion.isGrinchMode && !isUrgent && !isZero));
+      }
+
+      function startQuestionTimer() {
+        if (qTimerRunning || qTimeLeft <= 0) return;
+        clearQuestionTimer();
+        qTimerRunning = true;
+        questionTimerInterval = setInterval(() => {
+          qTimeLeft -= 1;
+          if (qTimeLeft > 0 && qTimeLeft <= 5) audio.sfxTick();
+          if (qTimeLeft <= 0) {
+            qTimeLeft = 0;
+            qTimerRunning = false;
+            clearQuestionTimer();
+            audio.sfxTick();
+          }
+          updateQuestionTimerUI();
+        }, 1000);
+      }
+
+      function pauseQuestionTimer() {
+        qTimerRunning = false;
+        clearQuestionTimer();
+      }
+
+      function resetQuestionTimer(newTotal) {
+        pauseQuestionTimer();
+        qTimeTotal = newTotal;
+        qTimeLeft = newTotal;
+        updateQuestionTimerUI();
+      }
+
+      function openQuestionModal(catId, qIdx) {
+        clearQuestionTimer();
+        const cat = state.categories.find((c) => c.id === catId);
+        if (!cat || !cat.questions[qIdx]) return;
+        const item = cat.questions[qIdx];
+
+        activeQuestion = {
+          catId,
+          qIdx,
+          originalTeam: state.activeTeam,
+          isGrinchMode: false,
+          resolved: false
+        };
+
+        document.getElementById('question-modal-card').classList.remove('grinch-mode');
+        document.getElementById('modal-cat-badge').textContent = `${cat.icon} ${cat.title} • č. ${qIdx + 1}`;
+        document.getElementById('modal-team-badge').textContent = `Na tahu: ${state.teams[state.activeTeam].name}`;
+        document.getElementById('modal-question-hint').textContent = cat.hintLabel || cat.subtitle;
+        document.getElementById('modal-question-text').textContent = item.q;
+        document.getElementById('modal-answer-content').textContent = item.a;
+
+        document.getElementById('modal-answer-box').classList.remove('visible');
+        document.getElementById('btn-toggle-answer').textContent = '👁️ Zobrazit správnou odpověď / nápovědu';
+
+        const resBanner = document.getElementById('resolution-banner');
+        resBanner.className = 'resolution-banner';
+        resBanner.textContent = '';
+
+        document.getElementById('eval-normal').style.display = 'grid';
+        document.getElementById('eval-grinch').style.display = 'none';
+        document.getElementById('eval-continue').style.display = 'none';
+
+        document.getElementById('btn-speak-en').textContent = cat.isCzechPrompt
+          ? '🔊 Přečíst anglicky (en-GB) — po odhalení'
+          : '🔊 Přečíst anglicky (en-GB)';
+
+        resetQuestionTimer(state.timerDuration);
+        document.getElementById('question-modal').classList.add('open');
+      }
+
+      function closeQuestionModal() {
+        clearQuestionTimer();
+        qTimerRunning = false;
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        document.getElementById('question-modal').classList.remove('open');
+        activeQuestion = null;
+      }
+
+      function awardPointToTeam(teamIdx, points = 1) {
+        const prevScore = state.teams[teamIdx].score;
+        state.teams[teamIdx].score = Math.max(0, prevScore + points);
+        if (points > 0) {
+          lastAddedOrnament = { team: teamIdx, index: state.teams[teamIdx].score - 1 };
+          audio.sfxOrnamentChime();
+        }
+        saveState();
+      }
+
+      function activateGrinchMode() {
+        if (!activeQuestion || activeQuestion.isGrinchMode) return;
+        clearQuestionTimer();
+        activeQuestion.isGrinchMode = true;
+
+        const opponentIdx = activeQuestion.originalTeam === 0 ? 1 : 0;
+        const opponentName = state.teams[opponentIdx].name;
+
+        document.getElementById('question-modal-card').classList.add('grinch-mode');
+        document.getElementById('modal-answer-box').classList.remove('visible');
+        document.getElementById('btn-toggle-answer').textContent = '👁️ Zobrazit správnou odpověď / nápovědu';
+
+        document.getElementById('grinch-banner').textContent =
+          `🎄 Pravidlo GRINCH: Šance pro ${opponentName} ukrást ozdobu! (10 vteřin)`;
+        document.getElementById('modal-team-badge').textContent = `GRINCH tah: ${opponentName}`;
+
+        document.getElementById('eval-normal').style.display = 'none';
+        document.getElementById('eval-grinch').style.display = 'grid';
+        document.getElementById('eval-continue').style.display = 'none';
+
+        audio.sfxGrinchPizzicato();
+        resetQuestionTimer(10);
+        startQuestionTimer();
+      }
+
+      function handleNormalCorrect() {
+        if (!activeQuestion) return;
+        clearQuestionTimer();
+        const winningTeam = activeQuestion.originalTeam;
+        state.usedMap[qKey(activeQuestion.catId, activeQuestion.qIdx)] = true;
+        awardPointToTeam(winningTeam, 1);
+        state.activeTeam = activeQuestion.originalTeam === 0 ? 1 : 0;
+        saveState();
+        closeQuestionModal();
+        renderBoard();
+        showToast(`🎄 Výborně! Ozdoba přistála na stromečku týmu ${state.teams[winningTeam].name}.`);
+      }
+
+      function handleGrinchOutcome(stoleOrnament) {
+        if (!activeQuestion || activeQuestion.resolved) return;
+        clearQuestionTimer();
+        activeQuestion.resolved = true;
+
+        const opponentIdx = activeQuestion.originalTeam === 0 ? 1 : 0;
+        state.usedMap[qKey(activeQuestion.catId, activeQuestion.qIdx)] = true;
+
+        document.getElementById('modal-answer-box').classList.add('visible');
+        document.getElementById('btn-toggle-answer').textContent = '🙈 Skrýt odpověď';
+
+        const resBanner = document.getElementById('resolution-banner');
+        if (stoleOrnament) {
+          awardPointToTeam(opponentIdx, 1);
+          resBanner.className = 'resolution-banner visible steal-win';
+          resBanner.textContent = `🎁 Skvělá krádež! Tým ${state.teams[opponentIdx].name} získává +1 bod a novou ozdobu na stromeček!`;
+        } else {
+          resBanner.className = 'resolution-banner visible no-point';
+          resBanner.textContent = '❌ Tentokrát nezískal ozdobu žádný tým. Podívejte se společně na správnou odpověď.';
+        }
+
+        state.activeTeam = activeQuestion.originalTeam === 0 ? 1 : 0;
+        saveState();
+        renderBoard();
+
+        document.getElementById('eval-grinch').style.display = 'none';
+        document.getElementById('eval-continue').style.display = 'block';
+      }
+
+      function speakQuestionEnglish() {
+        if (!activeQuestion) return;
+        if (!('speechSynthesis' in window)) {
+          showToast('Váš prohlížeč nepodporuje hlasové předčítání.');
+          return;
+        }
+        const cat = state.categories.find((c) => c.id === activeQuestion.catId);
+        const item = cat.questions[activeQuestion.qIdx];
+        const answerVisible = document.getElementById('modal-answer-box').classList.contains('visible');
+
+        let textToSpeak = item.q;
+        if (cat.isCzechPrompt) {
+          if (!answerVisible) {
+            showToast('U českých slovíček nejprve odhalte anglickou odpověď, aby ji šlo přečíst.');
+            return;
+          }
+          textToSpeak = item.a.replace(/\//g, ', or ');
+        } else {
+          textToSpeak = item.q.replace(/\s*\([^)]*\)/g, '');
+        }
+
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(textToSpeak);
+        utter.lang = 'en-GB';
+        utter.rate = 0.88;
+
+        const voices = window.speechSynthesis.getVoices();
+        const gbVoice = voices.find((v) => v.lang === 'en-GB' || v.lang.startsWith('en-GB'))
+          || voices.find((v) => v.lang.startsWith('en'));
+        if (gbVoice) utter.voice = gbVoice;
+
+        window.speechSynthesis.speak(utter);
+      }
+
+      /* ====================================================================
+         9. FÁZE 4: VELKÉ FINÁLE (3 MINUTY) & VYHLÁŠENÍ
+         ==================================================================== */
+      let finaleSecondsLeft = 180;
+      let finaleRunning = false;
+
+      function updateFinaleClockUI() {
+        const el = document.getElementById('finale-clock');
+        el.textContent = formatClock(finaleSecondsLeft);
+        el.classList.toggle('urgent', finaleSecondsLeft <= 15);
+      }
+
+      function renderFinale() {
+        clearFinaleTimer();
+        finaleRunning = false;
+        finaleSecondsLeft = 180;
+        updateFinaleClockUI();
+
+        document.getElementById('btn-award-t1').textContent = `⭐ Zlatá hvězda pro ${state.teams[0].name} (+3 body)`;
+        document.getElementById('btn-award-t2').textContent = `⭐ Zlatá hvězda pro ${state.teams[1].name} (+3 body)`;
+      }
+
+      function startFinaleTimer() {
+        if (finaleRunning || finaleSecondsLeft <= 0) return;
+        clearFinaleTimer();
+        finaleRunning = true;
+        finaleTimerInterval = setInterval(() => {
+          finaleSecondsLeft -= 1;
+          if (finaleSecondsLeft > 0 && finaleSecondsLeft <= 5) audio.sfxTick();
+          if (finaleSecondsLeft <= 0) {
+            finaleSecondsLeft = 0;
+            finaleRunning = false;
+            clearFinaleTimer();
+            audio.sfxGoldenStarHarp();
+            showToast('⏰ Čas na Velké finále vypršel! Přečtěte své vánoční věty.');
+          }
+          updateFinaleClockUI();
+        }, 1000);
+      }
+
+      function awardGoldenStar(mode) {
+        clearFinaleTimer();
+        finaleRunning = false;
+
+        if (mode === 0) {
+          state.teams[0].score += 3;
+          state.teams[0].hasStar = true;
+        } else if (mode === 1) {
+          state.teams[1].score += 3;
+          state.teams[1].hasStar = true;
+        } else if (mode === 'tie') {
+          state.teams[0].score += 3;
+          state.teams[1].score += 3;
+          state.teams[0].hasStar = true;
+          state.teams[1].hasStar = true;
+        }
+        saveState();
+        audio.sfxGoldenStarHarp();
+        setView('winner');
+        launchGoldenCelebration();
+      }
+
+      function renderWinner() {
+        const t0 = state.teams[0];
+        const t1 = state.teams[1];
+
+        const headline = document.getElementById('winner-headline');
+        const subtext = document.getElementById('winner-subtext');
+
+        if (t0.score > t1.score) {
+          headline.textContent = `Vítězí ${t0.name}!`;
+          subtext.textContent = `Konečné skóre ${t0.score} : ${t1.score} • Gratulujeme oběma týmům ke krásně nazdobeným stromečkům!`;
+        } else if (t1.score > t0.score) {
+          headline.textContent = `Vítězí ${t1.name}!`;
+          subtext.textContent = `Konečné skóre ${t0.score} : ${t1.score} • Gratulujeme oběma týmům ke krásně nazdobeným stromečkům!`;
+        } else {
+          headline.textContent = 'Slavnostní vánoční remíza!';
+          subtext.textContent = `Oba týmy získaly shodně ${t0.score} ${formatPointsWord(t0.score)}! Merry Christmas everyone!`;
+        }
+
+        document.getElementById('winner-card-0').classList.toggle('champion', t0.score >= t1.score);
+        document.getElementById('winner-card-1').classList.toggle('champion', t1.score >= t0.score);
+
+        document.getElementById('winner-name-0').textContent = t0.name;
+        document.getElementById('winner-score-0').textContent = `${t0.score} ${formatPointsWord(t0.score)}`;
+        document.getElementById('winner-tree-0').innerHTML = buildTreeSVG(0, t0.score, t0.hasStar, 'win');
+
+        document.getElementById('winner-name-1').textContent = t1.name;
+        document.getElementById('winner-score-1').textContent = `${t1.score} ${formatPointsWord(t1.score)}`;
+        document.getElementById('winner-tree-1').innerHTML = buildTreeSVG(1, t1.score, t1.hasStar, 'win');
+      }
+
+      /* ====================================================================
+         10. EDITOR OTÁZEK
+         ==================================================================== */
+      let editorCatId = 1;
+      let editorDraftCategories = null;
+      let editorDraftUsed = null;
+
+      function openEditorModal() {
+        editorDraftCategories = deepClone(state.categories);
+        editorDraftUsed = deepClone(state.usedMap);
+        editorCatId = 1;
+        renderEditor();
+        document.getElementById('editor-modal').classList.add('open');
+      }
+
+      function closeEditorModal() {
+        document.getElementById('editor-modal').classList.remove('open');
+        editorDraftCategories = null;
+        editorDraftUsed = null;
+      }
+
+      function renderEditor() {
+        const tabs = document.getElementById('editor-tabs');
+        tabs.innerHTML = '';
+        editorDraftCategories.forEach((cat) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = cat.id === editorCatId ? 'editor-tab active' : 'editor-tab';
+          btn.textContent = `${cat.icon} ${cat.id}. ${cat.title}`;
+          btn.addEventListener('click', () => {
+            editorCatId = cat.id;
+            renderEditor();
+          });
+          tabs.appendChild(btn);
+        });
+
+        const currentCat = editorDraftCategories.find((c) => c.id === editorCatId);
+        const list = document.getElementById('editor-list');
+        list.innerHTML = '';
+
+        currentCat.questions.forEach((item, idx) => {
+          const key = qKey(currentCat.id, idx);
+          const row = document.createElement('div');
+          row.className = 'editor-row';
+
+          const num = document.createElement('div');
+          num.className = 'editor-num';
+          num.textContent = `#${idx + 1}`;
+
+          const qInput = document.createElement('input');
+          qInput.type = 'text';
+          qInput.className = 'editor-input';
+          qInput.value = item.q;
+          qInput.placeholder = 'Otázka';
+          qInput.addEventListener('input', (e) => { item.q = e.target.value; });
+
+          const aInput = document.createElement('input');
+          aInput.type = 'text';
+          aInput.className = 'editor-input';
+          aInput.value = item.a;
+          aInput.placeholder = 'Odpověď / nápověda';
+          aInput.addEventListener('input', (e) => { item.a = e.target.value; });
+
+          const usedLabel = document.createElement('label');
+          usedLabel.className = 'editor-used-label';
+          const chk = document.createElement('input');
+          chk.type = 'checkbox';
+          chk.checked = Boolean(editorDraftUsed[key]);
+          chk.addEventListener('change', (e) => {
+            if (e.target.checked) editorDraftUsed[key] = true;
+            else delete editorDraftUsed[key];
+          });
+          usedLabel.appendChild(chk);
+          usedLabel.appendChild(document.createTextNode('Použito'));
+
+          row.appendChild(num);
+          row.appendChild(qInput);
+          row.appendChild(aInput);
+          row.appendChild(usedLabel);
+          list.appendChild(row);
+        });
+      }
+
+      /* ====================================================================
+         11. NAPOJENÍ UDÁLOSTÍ
+         ==================================================================== */
+      document.getElementById('btn-music-toggle').addEventListener('click', () => audio.toggle());
+      document.getElementById('btn-music-next').addEventListener('click', () => audio.nextTrack());
+      document.getElementById('btn-music-prev').addEventListener('click', () => audio.prevTrack());
+      document.getElementById('music-volume').addEventListener('input', (e) => {
+        const val = Number(e.target.value);
+        state.musicVolume = val;
+        audio.setVolume(val);
+        document.getElementById('music-volume-label').textContent = `${val} %`;
+        saveState();
+      });
+
+      document.getElementById('btn-snow-toggle').addEventListener('click', () => {
+        state.snowEnabled = !state.snowEnabled;
+        saveState();
+        updateToggleButtons();
+      });
+
+      document.getElementById('btn-sfx-toggle').addEventListener('click', () => {
+        state.sfxEnabled = !state.sfxEnabled;
+        saveState();
+        updateToggleButtons();
+      });
+
+      document.getElementById('btn-open-lobby').addEventListener('click', () => {
+        closeQuestionModal();
+        setView('lobby');
+      });
+
+      document.getElementById('btn-open-finale').addEventListener('click', () => {
+        closeQuestionModal();
+        state.started = true;
+        saveState();
+        setView('finale');
+      });
+
+      document.getElementById('btn-open-editor').addEventListener('click', openEditorModal);
+
+      document.querySelectorAll('#lobby-timer-options .timer-pill').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.timerDuration = Number(btn.dataset.sec);
+          document.querySelectorAll('#lobby-timer-options .timer-pill').forEach((b) =>
+            b.classList.toggle('selected', b === btn)
+          );
+          saveState();
+        });
+      });
+
+      document.getElementById('btn-start-battle').addEventListener('click', () => {
+        state.teams[0].name = document.getElementById('input-team1').value.trim() || '⭐ Tým Hvězdy';
+        state.teams[1].name = document.getElementById('input-team2').value.trim() || '👼 Tým Andělé';
+        state.started = true;
+        saveState();
+        if (document.getElementById('chk-auto-music').checked && !audio.isPlaying) audio.play();
+        setView('board');
+      });
+
+      document.getElementById('btn-resume-battle').addEventListener('click', () => {
+        state.teams[0].name = document.getElementById('input-team1').value.trim() || state.teams[0].name;
+        state.teams[1].name = document.getElementById('input-team2').value.trim() || state.teams[1].name;
+        saveState();
+        if (document.getElementById('chk-auto-music').checked && !audio.isPlaying) audio.play();
+        setView('board');
+      });
+
+      document.getElementById('btn-reset-all').addEventListener('click', () => {
+        const n1 = document.getElementById('input-team1').value.trim() || '⭐ Tým Hvězdy';
+        const n2 = document.getElementById('input-team2').value.trim() || '👼 Tým Andělé';
+        state.teams = [
+          { name: n1, score: 0, hasStar: false },
+          { name: n2, score: 0, hasStar: false }
+        ];
+        state.activeTeam = 0;
+        state.usedMap = {};
+        state.started = false;
+        selectedCategoryId = null;
+        saveState();
+        renderLobby();
+        showToast('🔄 Skóre, ozdoby i použité otázky byly vynulovány.');
+      });
+
+      [0, 1].forEach((teamIdx) => {
+        document.getElementById(`team-header-${teamIdx}`).addEventListener('click', (e) => {
+          if (e.target.closest('.adjust-btn')) return;
+          state.activeTeam = teamIdx;
+          saveState();
+          renderBoard();
+        });
+      });
+
+      document.querySelectorAll('.adjust-btn').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const teamIdx = Number(btn.dataset.team);
+          const delta = Number(btn.dataset.delta);
+          if (delta < 0 && state.teams[teamIdx].score === 0) return;
+          awardPointToTeam(teamIdx, delta);
+          renderBoard();
+        });
+      });
+
+      document.getElementById('btn-close-picker').addEventListener('click', () => {
+        selectedCategoryId = null;
+        renderBoard();
+      });
+
+      document.getElementById('btn-close-qmodal').addEventListener('click', closeQuestionModal);
+      document.getElementById('btn-qtimer-start').addEventListener('click', startQuestionTimer);
+      document.getElementById('btn-qtimer-pause').addEventListener('click', pauseQuestionTimer);
+      document.getElementById('btn-qtimer-reset').addEventListener('click', () => {
+        resetQuestionTimer(activeQuestion && activeQuestion.isGrinchMode ? 10 : state.timerDuration);
+      });
+
+      document.getElementById('btn-toggle-answer').addEventListener('click', () => {
+        const visible = document.getElementById('modal-answer-box').classList.toggle('visible');
+        document.getElementById('btn-toggle-answer').textContent = visible
+          ? '🙈 Skrýt odpověď'
+          : '👁️ Zobrazit správnou odpověď / nápovědu';
+      });
+
+      document.getElementById('btn-speak-en').addEventListener('click', speakQuestionEnglish);
+      document.getElementById('btn-answer-correct').addEventListener('click', handleNormalCorrect);
+      document.getElementById('btn-activate-grinch').addEventListener('click', activateGrinchMode);
+      document.getElementById('btn-grinch-steal').addEventListener('click', () => handleGrinchOutcome(true));
+      document.getElementById('btn-grinch-fail').addEventListener('click', () => handleGrinchOutcome(false));
+      document.getElementById('btn-continue-after-grinch').addEventListener('click', closeQuestionModal);
+
+      document.getElementById('btn-finale-start').addEventListener('click', startFinaleTimer);
+      document.getElementById('btn-finale-pause').addEventListener('click', () => {
+        finaleRunning = false;
+        clearFinaleTimer();
+      });
+      document.getElementById('btn-finale-reset').addEventListener('click', () => {
+        finaleRunning = false;
+        clearFinaleTimer();
+        finaleSecondsLeft = 180;
+        updateFinaleClockUI();
+      });
+      document.getElementById('btn-finale-back').addEventListener('click', () => setView('board'));
+
+      document.getElementById('btn-award-t1').addEventListener('click', () => awardGoldenStar(0));
+      document.getElementById('btn-award-t2').addEventListener('click', () => awardGoldenStar(1));
+      document.getElementById('btn-award-tie').addEventListener('click', () => awardGoldenStar('tie'));
+
+      document.getElementById('btn-winner-back').addEventListener('click', () => setView('board'));
+      document.getElementById('btn-winner-lobby').addEventListener('click', () => setView('lobby'));
+
+      document.getElementById('btn-close-editor').addEventListener('click', closeEditorModal);
+      document.getElementById('btn-editor-unmark-all').addEventListener('click', () => {
+        editorDraftUsed = {};
+        renderEditor();
+        showToast('Všechny otázky v editoru byly označeny jako nepoužité.');
+      });
+      document.getElementById('btn-editor-restore-defaults').addEventListener('click', () => {
+        editorDraftCategories = deepClone(DEFAULT_CATEGORIES);
+        renderEditor();
+        showToast('Obnoveno původních 100 vánočních otázek (nezapomeňte uložit).');
+      });
+      document.getElementById('btn-editor-save').addEventListener('click', () => {
+        state.categories = deepClone(editorDraftCategories);
+        state.usedMap = deepClone(editorDraftUsed);
+        saveState();
+        closeEditorModal();
+        if (state.view === 'board') renderBoard();
+        showToast('💾 Změny v otázkách byly úspěšně uloženy.');
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (document.getElementById('question-modal').classList.contains('open')) closeQuestionModal();
+          if (document.getElementById('editor-modal').classList.contains('open')) closeEditorModal();
+        }
+      });
+
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.getVoices();
+        window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+      }
+
+      /* ====================================================================
+         12. INICIALIZACE
+         ==================================================================== */
+      updateMusicUI();
+      updateToggleButtons();
+      setView(state.view || 'lobby');
+    })();
+  </script>
+</body>
+</html>
